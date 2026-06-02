@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4FC3F7">
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="水灵宝">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>水灵宝 · 喝水养成伙伴</title>
+  <style>
+    :root {
+      --p: #4FC3F7;
+      --pd: #039BE5;
+      --pl: #B3E5FC;
+      --a: #FF8A65;
+      --s: #81C784;
+      --w: #FFB74D;
+      --d: #E57373;
+      --bg: #F0F8FF;
+      --t: #37474F;
+      --tl: #78909C;
+      --gb: rgba(255, 255, 255, 0.7);
+      --gbr: rgba(255, 255, 255, 0.3);
+      --sh: 0 8px 32px rgba(0, 0, 0, 0.08);
+      --r: 20px;
+      --rs: 12px;
+      --tr: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: linear-gradient(135deg, #E3F2FD, #E8F5E9 30%, #FFF8E1 60%, #F3E5F5);
+      min-height: 100vh; color: var(--t); overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent; user-select: none; position: relative;
+    }
+    body::before { content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background: radial-gradient(circle at 20% 30%, rgba(255,255,255,0.4) 0%, transparent 50%);
+    }
+    #app { max-width:480px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column;
+      padding:12px 14px 24px; padding-top:max(12px, env(safe-area-inset-top, 0px)); position:relative; z-index:1; }
+    .login-overlay { position:fixed; inset:0; z-index:1000; background:linear-gradient(135deg,#E3F2FD,#B3E5FC 40%,#81D4FA 70%,#4FC3F7);
+      display:flex; align-items:center; justify-content:center; transition:all 0.6s; }
+    .login-overlay.hidden { opacity:0; pointer-events:none; transform:scale(1.05); }
+    .login-card { background:#fff; border-radius:28px; padding:32px 24px; width:90%; max-width:380px;
+      box-shadow:0 20px 60px rgba(0,0,0,0.15); text-align:center; }
+    .login-logo { font-size:64px; animation:swim 3s infinite; display:inline-block; }
+    @keyframes swim { 0%,100%{transform:translate(0,0) rotate(-3deg)} 25%{transform:translate(8px,-12px) rotate(3deg)} 50%{transform:translate(0,-6px) rotate(-2deg)} 75%{transform:translate(-8px,-10px) rotate(2deg)} }
+    .login-title { font-size:26px; font-weight:800; color:var(--pd); margin:8px 0; }
+    .login-input { width:100%; padding:12px 14px; border:2px solid #E0E0E0; border-radius:14px; font-size:14px;
+      margin-bottom:10px; background:#FAFAFA; transition:var(--tr); font-family:inherit; }
+    .login-input:focus { border-color:var(--p); outline:none; background:#fff; }
+    .login-btn { width:100%; padding:14px; background:linear-gradient(135deg,var(--p),var(--pd)); color:#fff;
+      border:none; border-radius:14px; font-size:16px; font-weight:700; cursor:pointer; letter-spacing:1px;
+      box-shadow:0 6px 20px rgba(79,195,247,0.3); transition:var(--tr); font-family:inherit; }
+    .login-btn:active { transform:scale(0.97); }
+    .avatar-pick { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:10px 0; }
+    .avatar-pick span { font-size:30px; padding:6px; border:3px solid transparent; border-radius:14px; cursor:pointer; transition:var(--tr); }
+    .avatar-pick span.selected { border-color:var(--p); background:#E3F2FD; transform:scale(1.15); box-shadow:0 0 12px rgba(79,195,247,0.4); }
+
+    .top-bar { background:var(--gb); backdrop-filter:blur(20px); border:1px solid var(--gbr); border-radius:var(--r);
+      padding:10px 14px; display:flex; align-items:center; gap:6px; overflow-x:auto; white-space:nowrap; box-shadow:var(--sh); margin-bottom:10px; scrollbar-width:none; }
+    .top-bar::-webkit-scrollbar { display:none; }
+    .user-mini { display:flex; align-items:center; gap:6px; cursor:pointer; }
+    .streak-badge { background:linear-gradient(135deg,#FFF3E0,#FFE0B2); padding:4px 10px; border-radius:16px;
+      font-size:12px; font-weight:700; color:#FF6D00; display:flex; align-items:center; gap:4px; }
+    .streak-badge.friend { background:linear-gradient(135deg,#F3E5F5,#E1BEE7); color:#7B1FA2; }
+
+    .cup-section { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:360px; position:relative; }
+    .cup-outer { position:relative; width:180px; height:200px; margin:20px auto 0; transition:width 0.5s,height 0.5s; }
+    .cup-glow { position:relative; width:100%; height:100%; border-radius:24px 24px 40px 40px;
+      box-shadow:0 8px 40px rgba(79,195,247,0.15); }
+    .ripple-circle { position:relative; width:100%; height:100%;
+      background:rgba(227,242,253,0.45); box-shadow:inset 0 4px 30px rgba(79,195,247,0.08);
+      border:3px solid rgba(79,195,247,0.25); border-radius:24px 24px 40px 40px;
+      overflow:hidden; }
+
+    .cup-base { position:absolute; bottom:-14px; left:50%; transform:translateX(-50%);
+      width:62%; height:14px;
+      background:linear-gradient(135deg, rgba(79,195,247,0.35), rgba(3,155,229,0.45));
+      border-radius:0 0 12px 12px; box-shadow:0 4px 14px rgba(0,0,0,0.12); z-index:1; pointer-events:none; }
+    .ripple-fill { position:absolute; bottom:0; left:0; right:0;
+      background:linear-gradient(180deg,rgba(129,212,250,0.7) 0%,rgba(3,155,229,0.85) 40%,rgba(1,87,155,0.95) 100%);
+      transition:height 0.8s cubic-bezier(0.4,0,0.2,1); z-index:1; }
+    .ripple-fill::before { content:''; position:absolute; top:-6px; left:-25%; width:150%; height:22px;
+      background:rgba(179,229,252,0.5); border-radius:42%; animation:wave1 3.2s ease-in-out infinite; }
+    .ripple-fill::after { content:''; position:absolute; top:-3px; left:-25%; width:150%; height:18px;
+      background:rgba(129,212,250,0.3); border-radius:46%; animation:wave2 4.5s ease-in-out infinite; }
+    @keyframes wave1 {
+      0%   { transform: translateY(0) translateX(0) scaleX(1); }
+      20%  { transform: translateY(-2px) translateX(-3px) scaleX(1.02); }
+      40%  { transform: translateY(-4px) translateX(-1px) scaleX(0.98); }
+      60%  { transform: translateY(-3px) translateX(2px) scaleX(1.02); }
+      80%  { transform: translateY(-1px) translateX(1px) scaleX(0.99); }
+      100% { transform: translateY(0) translateX(0) scaleX(1); }
+    }
+    @keyframes wave2 {
+      0%   { transform: translateY(-1px) translateX(1px) scaleX(1); }
+      25%  { transform: translateY(1px) translateX(-2px) scaleX(0.97); }
+      50%  { transform: translateY(3px) translateX(-1px) scaleX(1.03); }
+      75%  { transform: translateY(1px) translateX(2px) scaleX(0.98); }
+      100% { transform: translateY(-1px) translateX(1px) scaleX(1); }
+    }
+    @keyframes ripplePulse { 0%,100%{opacity:0.6} 50%{opacity:1} }
+    .ripple-circle .creature { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:5; cursor:pointer; transition:all 0.6s; touch-action:manipulation; }
+    #speechC { position:absolute; top:0; left:0; width:100%; height:100%; z-index:30; pointer-events:none; }
+    .creature { position:absolute; z-index:4; cursor:pointer; transition:all 0.6s; }
+    .speech-bubble { position:absolute; background:#fff; border-radius:14px; padding:6px 12px; font-size:12px;
+      box-shadow:0 3px 12px rgba(0,0,0,0.1); z-index:25; max-width:180px; text-align:center; animation:pop 0.3s; pointer-events:none; }
+    @keyframes pop { from{transform:scale(0)} to{transform:scale(1)} }
+
+    .quick-actions { display:flex; gap:10px; padding:8px 0; margin-top:auto; }
+    .btn-record { flex:1; background:linear-gradient(135deg,var(--p),var(--pd)); color:#fff; border:none;
+      border-radius:var(--r); padding:16px; font-size:17px; font-weight:700; cursor:pointer; box-shadow:0 6px 20px rgba(79,195,247,0.3);
+      display:flex; align-items:center; justify-content:center; gap:6px; transition:var(--tr); font-family:inherit; }
+    .btn-record:active { transform:scale(0.96); }
+    .btn-secondary { width:48px; height:48px; background:var(--gb); backdrop-filter:blur(10px); border:1px solid var(--gbr);
+      border-radius:var(--rs); font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+      box-shadow:var(--sh); transition:var(--tr); position:relative; }
+    .btn-secondary.has-notif::after { content:''; position:absolute; top:4px; right:4px; width:10px; height:10px;
+      background:#E57373; border-radius:50%; border:2px solid white; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.4); backdrop-filter:blur(4px); z-index:100;
+      display:flex; align-items:flex-end; justify-content:center; }
+    .modal-sheet { background:#fff; border-radius:22px 22px 0 0; width:100%; max-width:480px; max-height:85vh;
+      overflow-y:auto; padding:20px 16px 36px; animation:slideUp 0.35s ease; }
+    @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+    .badge-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .badge-card { text-align:center; padding:10px 4px; background:#FAFAFA; border-radius:var(--rs); font-size:11px; }
+    .badge-card.unlocked { background:#FFF8E1; }
+    .badge-card.locked { opacity:0.5; filter:grayscale(1); }
+    .shop-item { background:#FAFAFA; border-radius:var(--rs); padding:10px; text-align:center; cursor:pointer;
+      border:2px solid transparent; transition:var(--tr); }
+    .shop-item.equipped { border-color:var(--s); background:#E8F5E9; }
+    .toast { position:fixed; top:max(20px, calc(env(safe-area-inset-top, 20px) + 6px)); left:50%; transform:translateX(-50%); background:#37474F; color:#fff;
+      padding:10px 20px; border-radius:20px; font-size:13px; z-index:200; display:flex; align-items:center; gap:4px; white-space:nowrap; }
+    .hidden { display:none!important; }
+    .achievement-popup { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0);
+      background:#FFF8E1; padding:24px 32px; border-radius:24px; z-index:300; text-align:center;
+      box-shadow:0 20px 40px rgba(0,0,0,0.3); animation:achPop 0.5s ease forwards; }
+    @keyframes achPop { 0%{transform:translate(-50%,-50%) scale(0) rotate(-10deg); opacity:0; }
+      60%{transform:translate(-50%,-50%) scale(1.15) rotate(3deg); opacity:1; }
+      100%{transform:translate(-50%,-50%) scale(1) rotate(0); opacity:1; } }
+    .high-five-hand { position:absolute; font-size:36px; z-index:20; pointer-events:none;
+      animation:highFiveAnim 0.8s ease forwards; }
+    @keyframes highFiveAnim { 0%{transform:translate(-50%,0) scale(0);} 50%{transform:translate(-50%,-35px) scale(1.4);}
+      100%{transform:translate(-50%,-65px) scale(0.5); opacity:0;} }
+    @keyframes floatUp { 0%{transform:translateY(0) scale(1);opacity:1} 100%{transform:translateY(-100px) scale(0.3);opacity:0} }
+    @keyframes burst { 0%{transform:translate(0,0) scale(1);opacity:1} 100%{transform:translate(var(--x),var(--y)) scale(0);opacity:0} }
+    @keyframes skinRewardPop { 0%{transform:translate(-50%,-50%) scale(0) rotate(-15deg);opacity:0;} 60%{transform:translate(-50%,-50%) scale(1.1) rotate(3deg);opacity:1;} 100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1;} }
+    @keyframes bounceIn { 0%{transform:scale(0);} 50%{transform:scale(1.3);} 70%{transform:scale(0.9);} 100%{transform:scale(1);} }
+    .skin-card { background:#FAFAFA; border-radius:14px; padding:12px 8px; text-align:center; border:2px solid transparent; transition:0.3s; cursor:pointer; }
+    .skin-card.equipped { border-color:var(--p); background:#E3F2FD; box-shadow:0 0 12px rgba(79,195,247,0.2); }
+    .skin-card.locked { opacity:0.4; filter:grayscale(1); cursor:default; }
+    .skin-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    @keyframes bodyFloat { 0%,100%{transform:translate(-50%,-50%) translateY(0)} 50%{transform:translate(-50%,-50%) translateY(-4px)} }
+    @keyframes trailFade { 0%{opacity:0.7;transform:translate(0,0) scale(1)} 100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0.2)} }
+    @keyframes bubbleBurst2 { 0%{opacity:1;transform:translate(0,0) scale(1)} 100%{opacity:0;transform:translate(var(--bx),var(--by)) scale(0.1)} }
+    .trail-particle { position:absolute; border-radius:50%; pointer-events:none; animation:trailFade 1.5s ease-out forwards; }
+    .click-bubble { position:absolute; border-radius:50%; pointer-events:none; animation:bubbleBurst2 0.8s ease-out forwards; }
+    /* 圆润果冻漂浮 - 缓慢椭圆路径 */
+    @keyframes jellyFloat { 0%,100%{transform:translate(-50%,-50%) translateX(0) translateY(0) rotate(-1deg)} 25%{transform:translate(-50%,-50%) translateX(5px) translateY(-6px) rotate(2deg)} 50%{transform:translate(-50%,-50%) translateX(3px) translateY(-10px) rotate(0deg)} 75%{transform:translate(-50%,-50%) translateX(-4px) translateY(-4px) rotate(-2deg)} }
+    /* 缺水状态 - 轻轻晃动但保持圆润 */
+    @keyframes jellySick { 0%,100%{transform:translate(-50%,-50%) translateY(0)} 50%{transform:translate(-50%,-50%) translateY(2px)} }
+    /* 点击弹跳 - Q弹果冻感 */
+    @keyframes jellyBounce { 0%{transform:translate(-50%,-50%) scale(1)} 25%{transform:translate(-50%,-50%) scale(1.15) translateY(-12px)} 50%{transform:translate(-50%,-50%) scale(0.9) translateY(-3px)} 75%{transform:translate(-50%,-50%) scale(1.05) translateY(-6px)} 100%{transform:translate(-50%,-50%) scale(1) translateY(0)} }
+    .creature.happy { animation:jellyFloat 8s ease-in-out infinite; }
+    .creature.sad { animation:jellySick 6s ease-in-out infinite; filter:saturate(0.5) brightness(0.8); }
+    .creature.bouncing { animation:jellyBounce 0.6s cubic-bezier(0.68,-0.55,0.27,1.55) !important; }
+    /* ===== 水杯右侧快捷按钮 ===== */
+    .cup-side-btns { position:absolute; right:-50px; top:50%; transform:translateY(-50%);
+      display:flex; flex-direction:column; gap:8px; z-index:10; }
+    .side-btn { width:40px; height:40px; border-radius:50%; border:1px solid var(--gbr);
+      background:var(--gb); backdrop-filter:blur(12px); font-size:18px; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:var(--sh); transition:var(--tr); }
+    .side-btn:active { transform:scale(0.9); }
+    @media(max-width:380px){
+      .cup-side-btns { right:-40px; }
+      .side-btn { width:36px; height:36px; font-size:16px; }
+    }
+    /* ===== 拍照预览 ===== */
+    .photo-preview { width:60px; height:60px; border-radius:10px; object-fit:cover; cursor:pointer;
+      border:2px solid var(--pl); vertical-align:middle; }
+    .photo-preview-wrap { display:inline-flex; align-items:center; gap:6px; margin:6px 0; }
+    /* ===== 容量快捷标签 ===== */
+    .size-tags { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+    .size-tag { padding:4px 10px; border-radius:12px; font-size:12px; cursor:pointer;
+      background:#E3F2FD; color:#039BE5; border:1px solid #B3E5FC; transition:var(--tr); }
+    .size-tag:active { transform:scale(0.95); background:var(--p); color:#fff; }
+    /* ===== 相册 ===== */
+    .album-modal .modal-sheet { max-width:480px; }
+    .album-cats { display:flex; gap:6px; overflow-x:auto; white-space:nowrap; padding:6px 0; scrollbar-width:none; }
+    .album-cats::-webkit-scrollbar { display:none; }
+    .album-cat { padding:4px 12px; border-radius:14px; font-size:12px; cursor:pointer;
+      background:#F5F7FA; border:1px solid #E0E0E0; transition:var(--tr); flex-shrink:0; }
+    .album-cat.active { background:linear-gradient(135deg,var(--p),var(--pd)); color:#fff; border-color:transparent; }
+    .album-cat.add-cat { background:#FFF8E1; border:1px dashed #FFD54F; color:#F57F17; }
+    .album-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:8px; }
+    .album-card { position:relative; border-radius:12px; overflow:hidden; aspect-ratio:1; cursor:pointer;
+      background:#FAFAFA; display:flex; align-items:center; justify-content:center; }
+    .album-card img { width:100%; height:100%; object-fit:cover; }
+    .album-card .card-info { position:absolute; bottom:0; left:0; right:0; padding:2px 4px;
+      background:linear-gradient(transparent,rgba(0,0,0,0.6)); color:#fff; font-size:10px; text-align:center; }
+    .album-card .fav-btn { position:absolute; top:2px; right:2px; font-size:14px; cursor:pointer;
+      background:rgba(255,255,255,0.8); border-radius:50%; width:22px; height:22px;
+      display:flex; align-items:center; justify-content:center; border:none; }
+    .album-month-label { grid-column:1/-1; font-size:12px; color:#78909C; padding:6px 0 2px; font-weight:600; }
+    /* ===== 相册弹窗内图片查看 ===== */
+    .photo-viewer { position:fixed; inset:0; z-index:400; background:rgba(0,0,0,0.85);
+      display:flex; align-items:center; justify-content:center; flex-direction:column; }
+    .photo-viewer img { max-width:90%; max-height:70vh; border-radius:12px; }
+    .photo-viewer .pv-info { color:#fff; margin-top:10px; font-size:13px; }
+    .photo-viewer .pv-close { position:absolute; top:20px; right:20px; font-size:24px; color:#fff; cursor:pointer; }
+  </style>
+</head>
+<body>
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card"><div class="login-logo">🫧</div><div class="login-title">水灵宝 <span style="font-size:12px;color:#B0BEC5;">v2.24</span></div><p style="color:#78909C;margin-bottom:18px;">让喝水变成温暖的陪伴</p>
+    <div id="wbDebug" style="display:none;background:#FFF3E0;border-radius:10px;padding:8px;margin-bottom:8px;font-size:12px;color:#E65100;"></div>
+    <div id="loginForm"><input class="login-input" id="loginNickname" placeholder="昵称"><input class="login-input" id="loginPassword" type="password" placeholder="密码(至少4位)">
+      <div class="avatar-pick" id="avPick"><span class="selected" data-a="🫧" onclick="pickAv('login',this)">🫧</span><span data-a="🐱" onclick="pickAv('login',this)">🐱</span><span data-a="🐶" onclick="pickAv('login',this)">🐶</span><span data-a="🐰" onclick="pickAv('login',this)">🐰</span><span data-a="🦊" onclick="pickAv('login',this)">🦊</span><span data-a="📷" style="font-size:22px;background:#E8F5E9;border-radius:10px;cursor:pointer;" onclick="event.stopPropagation();uploadAvatar('login')">📷</span></div>
+      <button class="login-btn" id="loginBtn" onclick="handleLogin()">✨ 进入世界</button><p style="font-size:12px;margin-top:12px;color:#78909C;">没有账号？<span style="color:#039BE5;font-weight:600;cursor:pointer;" id="toggleToReg">注册</span></p></div>
+    <div id="registerForm" class="hidden"><input class="login-input" id="regNickname" placeholder="昵称"><input class="login-input" id="regPassword" type="password" placeholder="密码(至少4位)">
+      <div class="avatar-pick" id="regAvPick"><span class="selected" data-a="🫧" onclick="pickAv('register',this)">🫧</span><span data-a="🐱" onclick="pickAv('register',this)">🐱</span><span data-a="🐶" onclick="pickAv('register',this)">🐶</span><span data-a="🐰" onclick="pickAv('register',this)">🐰</span><span data-a="🦊" onclick="pickAv('register',this)">🦊</span><span data-a="📷" style="font-size:22px;background:#E8F5E9;border-radius:10px;cursor:pointer;" onclick="event.stopPropagation();uploadAvatar('register')">📷</span></div>
+      <button class="login-btn" id="regBtn" onclick="handleRegister()">🎉 注册并开始</button><p style="font-size:12px;margin-top:12px;color:#78909C;">已有账号？<span style="color:#039BE5;font-weight:600;cursor:pointer;" id="toggleToLogin">登录</span></p></div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="top-bar">
+    <div class="user-mini" onclick="openProfile()"><span id="uAv" style="font-size:24px;">🫧</span> <span id="uName" style="font-weight:700;">主人</span></div>
+    <div style="display:flex;gap:6px;"><div class="streak-badge" onclick="openStreak()">🔥<span id="streakN">0</span>天</div><div class="streak-badge friend" onclick="openFStreak()">🤝<span id="fstreakN">0</span>天</div></div>
+    <span id="wEmoji">☀️</span><span id="wTemp" style="font-weight:700;">28°</span>
+    <button class="btn-secondary" id="soundIcon" style="width:34px;height:34px;font-size:18px;" onclick="toggleSound()" title="音效开关">🔈</button>
+    <button class="btn-secondary" style="width:34px;height:34px;font-size:18px;" onclick="openSettings()">⚙️</button>
+  </div>
+  <div class="cup-section">
+    <div class="cup-outer">
+      <div class="cup-glow" id="cupGlow"><div class="ripple-circle" id="rippleCircle" onclick="creatureTap(event)">
+      <div class="ripple-fill" id="wFill" style="height:0%"></div>
+      <div class="creature happy" id="creature" onclick="creatureTap(event)"><svg id="creatureSvg" width="80" height="95" viewBox="0 0 80 95" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bellGrad" cx="45%" cy="30%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="15%" stop-color="#F3E5F5" stop-opacity="0.95"/>
+      <stop offset="40%" stop-color="#E1BEE7" stop-opacity="0.85"/>
+      <stop offset="65%" stop-color="#BBDEFB" stop-opacity="0.7"/>
+      <stop offset="85%" stop-color="#FFCCBC" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FFAB91" stop-opacity="0.15"/>
+    </radialGradient>
+    <radialGradient id="highlightGrad" cx="38%" cy="25%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="30%" stop-color="#FFFFFF" stop-opacity="0.4"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tentacleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E1BEE7" stop-opacity="0.8"/>
+      <stop offset="50%" stop-color="#BBDEFB" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#FFCCBC" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="armGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#CE93D8" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#E1BEE7" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#F8BBD0" stop-opacity="0.15"/>
+    </linearGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFAB91" stop-opacity="0.6"/>
+      <stop offset="50%" stop-color="#E1BEE7" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#FFCCBC" stop-opacity="0.5"/>
+    </linearGradient>
+  </defs>
+  <g id="tentaclesBack" opacity="0.5">
+    <path d="M28 48 Q22 65 25 78" stroke="url(#tentacleGrad)" stroke-width="2.5" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M28 48 Q22 65 25 78;M28 48 Q24 68 20 78;M28 48 Q22 65 25 78" dur="3.5s" repeatCount="indefinite"/>
+    </path>
+    <path d="M52 48 Q58 66 55 79" stroke="url(#tentacleGrad)" stroke-width="2.5" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M52 48 Q58 66 55 79;M52 48 Q56 68 60 79;M52 48 Q58 66 55 79" dur="3.2s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <g id="bell">
+    <path d="M14 48 Q14 20 26 12 Q32 7 40 7 Q48 7 54 12 Q66 20 66 48 Q62 40 52 37 Q44 34 40 34 Q36 34 28 37 Q18 40 14 48 Z" fill="url(#bellGrad)" opacity="0.92"/>
+    <path d="M14 48 Q18 40 28 37 Q36 34 40 34 Q44 34 52 37 Q62 40 66 48" stroke="url(#rimGrad)" stroke-width="2" fill="none" opacity="0.6"/>
+    <ellipse cx="40" cy="18" rx="20" ry="14" fill="url(#highlightGrad)" opacity="0.8"/>
+    <circle cx="38" cy="12" r="5" fill="#FFFFFF" opacity="0.9"/>
+    <circle cx="42" cy="10" r="2.5" fill="#FFFFFF" opacity="0.7"/>
+  </g>
+  <g id="creatureFace">
+    <ellipse cx="32" cy="26" rx="5" ry="6" fill="#37474F"/>
+    <circle cx="34" cy="23.5" r="2.2" fill="#FFFFFF"/>
+    <circle cx="32.5" cy="28" r="1" fill="#FFFFFF" opacity="0.5"/>
+    <ellipse cx="48" cy="26" rx="5" ry="6" fill="#37474F"/>
+    <circle cx="50" cy="23.5" r="2.2" fill="#FFFFFF"/>
+    <circle cx="48.5" cy="28" r="1" fill="#FFFFFF" opacity="0.5"/>
+    <ellipse cx="24" cy="33" rx="7" ry="4" fill="#FFAB91" opacity="0.5"/>
+    <ellipse cx="56" cy="33" rx="7" ry="4" fill="#FFAB91" opacity="0.5"/>
+    <path d="M37 33 Q40 37 43 33" stroke="#37474F" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  </g>
+  <g id="oralArms" opacity="0.8">
+    <path d="M26 46 Q20 58 24 72 Q26 78 22 82" stroke="url(#armGrad)" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M26 46 Q20 58 24 72 Q26 78 22 82;M26 46 Q22 60 20 72 Q18 78 24 82;M26 46 Q20 58 24 72 Q26 78 22 82" dur="3.8s" repeatCount="indefinite"/>
+    </path>
+    <path d="M36 48 Q32 62 34 76 Q36 84 32 88" stroke="url(#armGrad)" stroke-width="3" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M36 48 Q32 62 34 76 Q36 84 32 88;M36 48 Q38 64 30 76 Q28 84 34 88;M36 48 Q32 62 34 76 Q36 84 32 88" dur="3.3s" repeatCount="indefinite"/>
+    </path>
+    <path d="M44 48 Q40 62 42 76 Q44 84 40 88" stroke="url(#armGrad)" stroke-width="3" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M44 48 Q40 62 42 76 Q44 84 40 88;M44 48 Q48 64 38 76 Q36 84 42 88;M44 48 Q40 62 42 76 Q44 84 40 88" dur="3.6s" repeatCount="indefinite"/>
+    </path>
+    <path d="M54 46 Q60 58 56 72 Q54 78 58 82" stroke="url(#armGrad)" stroke-width="3.5" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M54 46 Q60 58 56 72 Q54 78 58 82;M54 46 Q58 60 60 72 Q62 78 56 82;M54 46 Q60 58 56 72 Q54 78 58 82" dur="4s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <g id="tentaclesFront" opacity="0.55">
+    <path d="M30 47 Q26 58 29 68" stroke="url(#tentacleGrad)" stroke-width="2" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M30 47 Q26 58 29 68;M30 47 Q28 60 25 68;M30 47 Q26 58 29 68" dur="2.8s" repeatCount="indefinite"/>
+    </path>
+    <path d="M40 48 Q38 62 40 72" stroke="url(#tentacleGrad)" stroke-width="1.8" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M40 48 Q38 62 40 72;M40 48 Q42 64 37 72;M40 48 Q38 62 40 72" dur="3s" repeatCount="indefinite"/>
+    </path>
+    <path d="M50 47 Q54 58 51 68" stroke="url(#tentacleGrad)" stroke-width="2" fill="none" stroke-linecap="round">
+      <animate attributeName="d" values="M50 47 Q54 58 51 68;M50 47 Q52 60 55 68;M50 47 Q54 58 51 68" dur="2.5s" repeatCount="indefinite"/>
+    </path>
+  </g>
+</svg></div>
+      </div></div>
+      <div id="speechC"></div>
+      <div class="cup-base"></div>
+      <div class="cup-side-btns">
+        <button class="side-btn" id="btnCamera" onclick="openCamera()" title="拍照打卡">📷</button>
+        <button class="side-btn" id="btnAlbum" onclick="openPhotoAlbum()" title="饮品相册">📸</button>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:10px;">
+      <span id="pMl" style="font-size:30px;font-weight:800;background:linear-gradient(135deg,#039BE5,#4FC3F7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">0</span>
+      <span style="font-size:13px;color:#78909C;">/ <span id="pGoal" onclick="editGoal()" style="cursor:pointer;text-decoration:underline dotted;transition:color 0.2s;" onmouseenter="this.style.color='#039BE5'" onmouseleave="this.style.color='#78909C'">2000</span>ml</span>
+      <div id="pStatus" style="display:inline-block;padding:3px 12px;border-radius:16px;font-size:11px;background:#E8F5E9;color:#388E3C;margin-left:8px;">💧水分充足</div>
+    </div>
+  </div>
+  <div class="quick-actions"><button class="btn-secondary" onclick="openHistory()">📋</button><button class="btn-record" onclick="quickRecord()">💧 记一杯 <span id="btnAmt">+200ml</span></button><button class="btn-secondary" id="btnFriends" onclick="openFriends()">👥</button></div>
+  <div style="display:flex;gap:8px;justify-content:center;padding:6px;"><button class="btn-secondary" style="width:auto;padding:6px 14px;font-size:13px;" onclick="setAmt(200)">200ml</button><button class="btn-secondary" style="width:auto;padding:6px 14px;font-size:13px;" onclick="setAmt(300)">300ml</button><button class="btn-secondary" style="width:auto;padding:6px 14px;font-size:13px;" onclick="setAmt(500)">500ml</button><button class="btn-secondary" style="width:auto;padding:6px 14px;font-size:13px;" onclick="customAmt()">✏️自定义</button></div>
+  <div style="display:flex;gap:10px;justify-content:center;margin-top:6px;"><button class="btn-secondary" onclick="openBadges()">🏆</button><button class="btn-secondary" onclick="openCollection()">📖</button><button class="btn-secondary" onclick="openSkinCollection()">🏺</button><button class="btn-secondary" onclick="openStory()">📜</button><button class="btn-secondary" onclick="openSettings()">⏰</button></div>
+</div>
+<input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;">
+<div id="toast" class="toast hidden"></div><div id="modalC"></div>
+
+<script>
+console.log('=== v2.24 PWA enabled ==='); window.__wbReady=true;
+
+// ====== Core Functions ======
+
+function wbDebug(msg){console.log('[WaterBuddy]',msg);var el=document.getElementById('wbDebug');if(el){el.style.display='block';el.textContent=msg;}}
+var K='wb_enh2_';
+var U=null,A={},S={};
+var mode='login',la='\uD83E\uDEE7',ra='\uD83E\uDEE7';
+function $(id){return document.getElementById(id);}
+function resetBtn(btn,txt){if(btn){btn.textContent=txt;btn.disabled=false;}}
+function toggleMode(){mode=(mode==='login'?'register':'login');var lf=$('loginForm'),rf=$('registerForm');if(lf)lf.classList.toggle('hidden',mode!=='login');if(rf)rf.classList.toggle('hidden',mode!=='register');}
+
+function handleLogin(){
+  try{
+    wbDebug('L1: starting');
+    var btn=$('loginBtn');
+    wbDebug('L2: btn='+!!btn);
+    if(!btn){wbDebug('L-FAIL: loginBtn not found');return;}
+    btn.textContent='\u23F3\u9A8C\u8BC1\u4E2D...'; btn.disabled=true;
+    wbDebug('L3: btn updated');
+    var nEl=$('loginNickname'),pEl=$('loginPassword');
+    wbDebug('L4: inputs nEl='+!!nEl+' pEl='+!!pEl);
+    if(!nEl||!pEl){wbDebug('L-FAIL: Form elements missing');resetBtn(btn,'\u2728 \u8FDB\u5165\u4E16\u754C');return;}
+    var n=nEl.value.trim(),p=pEl.value.trim();
+    wbDebug('L5: n=\"'+n+'\" p.len='+p.length);
+    if(!n||!p){wbDebug('L-FAIL: empty fields');resetBtn(btn,'\u2728 \u8FDB\u5165\u4E16\u754C');toast('\u8BF7\u586B\u5199\u5B8C\u6574');return;}
+    var keys=Object.keys(A||{}),u=null;
+    wbDebug('L6: A has '+keys.length+' users');
+    for(var i=0;i<keys.length;i++){
+      var x=A[keys[i]];
+      wbDebug('L7.'+i+': checking \"'+x.nickname+'\"');
+      if(x.nickname===n&&x.password===p){u=x;wbDebug('L-MATCH: found user id='+x.id);break;}
+    }
+    if(!u){wbDebug('L-FAIL: no match, wrong credentials');resetBtn(btn,'\u2728 \u8FDB\u5165\u4E16\u754C');toast('\u8D26\u53F7\u6216\u5BC6\u7801\u9519\u8BEF');return;}
+    wbDebug('L8: calling doLogin');
+    doLogin(u);
+  }catch(e){wbDebug('L-CRASH: '+e.message);console.error(e);try{var rb=$('loginBtn');if(rb){rb.textContent='\u2728 \u8FDB\u5165\u4E16\u754C';rb.disabled=false;}}catch(e2){}}
+}
+
+function handleRegister(){
+  try{
+    wbDebug('R1: starting');
+    var btn=$('regBtn');
+    wbDebug('R2: btn='+!!btn);
+    if(!btn){wbDebug('R-FAIL: regBtn not found');return;}
+    btn.textContent='\u23F3\u6CE8\u518C\u4E2D...'; btn.disabled=true;
+    wbDebug('R3: btn updated');
+    var nEl=$('regNickname'),pEl=$('regPassword');
+    wbDebug('R4: inputs nEl='+!!nEl+' pEl='+!!pEl);
+    if(!nEl||!pEl){wbDebug('R-FAIL: Form elements missing');resetBtn(btn,'\uD83C\uDF89 \u6CE8\u518C\u5E76\u5F00\u59CB');return;}
+    var n=nEl.value.trim(),p=pEl.value.trim();
+    wbDebug('R5: n=\"'+n+'\" p.len='+p.length);
+    if(!n||!p||p.length<4){wbDebug('R-FAIL: validation failed');resetBtn(btn,'\uD83C\uDF89 \u6CE8\u518C\u5E76\u5F00\u59CB');toast('\u5BC6\u7801\u81F3\u5C114\u4F4D');return;}
+    var keys=Object.keys(A||{});
+    wbDebug('R6: A has '+keys.length+' users');
+    for(var i=0;i<keys.length;i++){
+      if(A[keys[i]].nickname===n){
+        wbDebug('R7: duplicate found for \"'+n+'\"');
+        if(A[keys[i]].password===p){
+          wbDebug('R-MATCH: password matches, auto-login');
+          doLogin(A[keys[i]]);
+          toast('\uD83D\uDC4B\u6B22\u8FCE\u56DE\u6765\uFF01\u81EA\u52A8\u767B\u5F55\u4E2D\u2026');
+          return;
+        }
+        wbDebug('R8: zombie user, overwriting');
+        delete A[keys[i]]; save();
+        break;
+      }
+    }
+    wbDebug('R9: creating user');
+    var id='u'+Date.now()+Math.random().toString(36).substr(2,5);
+    var u={id:id,nickname:n,password:p,avatar:ra,friends:[],friendReqs:[],wd:defS()};
+    u.wd.today=new Date().toISOString().split('T')[0];
+    wbDebug('R10: saving, id='+id);
+    if(!A)A={};A[id]=u;save();
+    wbDebug('R11: calling doLogin');
+    doLogin(u);
+    wbDebug('R12: doLogin returned');
+    toast('\uD83C\uDF89\u6CE8\u518C\u6210\u529F\uFF01');
+  }catch(e){wbDebug('R-CRASH: '+e.message);console.error(e);try{var rb=$('regBtn');if(rb){rb.textContent='\uD83C\uDF89 \u6CE8\u518C\u5E76\u5F00\u59CB';rb.disabled=false;}}catch(e2){}}
+}
+
+function doLogin(u){
+  try{
+    wbDebug('doLogin: start, nickname='+u.nickname);
+    U=u;S=u.wd||defS();u.wd=S;save();
+    wbDebug('doLogin: saved, hiding overlay');
+    var lo=$('loginOverlay');if(lo)lo.classList.add('hidden');
+    var ap=$('app');if(ap)ap.classList.remove('hidden');
+    wbDebug('doLogin: overlay hidden, app shown');
+    var av=$('uAv'),un=$('uName');
+    if(u.avatar&&u.avatar.indexOf('data:')===0){if(av)av.innerHTML='<img src="'+u.avatar+'" style="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;">';}
+    else{if(av)av.textContent=u.avatar||'\uD83E\uDEE7';}
+    if(un)un.textContent=u.nickname;
+    wbDebug('doLogin: UI updated, calling renderAll');
+    checkDay();renderAll();checkAchievements();
+    wbDebug('doLogin: rendered, setting up reminders');
+    setupReminders();reqNotif();updateWeather();
+    wbDebug('doLogin: complete, goalSet='+S.goalSet);
+    if(!S.goalSet){setTimeout(function(){openSettings();},800);}
+  }catch(e){console.error(e);wbDebug('doLogin error: '+e.message);}
+}
+function logout(){if(U){U.wd=S;save();}U=null;S=defS();$('app').classList.add('hidden');$('loginOverlay').classList.remove('hidden');var ln=$('loginNickname');if(ln)ln.value='';var lp=$('loginPassword');if(lp)lp.value='';}
+
+var toastTimer=null;
+function toast(msg,undoCallback){
+  try{var t=$('toast');if(!t)return;clearTimeout(toastTimer);t.textContent=msg;t.classList.remove('hidden');t.style.display='block';t.style.opacity='1';
+  if(undoCallback){t.style.pointerEvents='auto';var btn=document.createElement('span');btn.textContent='\u21A9\uFE0F\u64A4\u9500';btn.style.cssText='color:#FFD54F;cursor:pointer;font-weight:700;margin-left:4px;padding:2px 6px;border-radius:8px;';btn.onclick=function(){undoCallback();t.classList.add('hidden');t.style.display='none';clearTimeout(toastTimer);};t.appendChild(btn);toastTimer=setTimeout(function(){t.classList.add('hidden');t.style.display='none';},4000);}
+  else{t.style.pointerEvents='none';toastTimer=setTimeout(function(){t.classList.add('hidden');t.style.display='none';},2000);}}catch(e){console.error(e);}}
+function save(){try{A||(A={});localStorage.setItem(K+'u',JSON.stringify(A));localStorage.setItem(K+'uid',U?U.id:'');}catch(e){console.error('save failed',e);toast('保存失败，请检查存储空间');}}
+function load(){try{A=JSON.parse(localStorage.getItem(K+'u')||'{}');var id=localStorage.getItem(K+'uid');if(id&&A[id]){U=A[id];S=U.wd||defS();U.wd=S;}}catch(e){A={};}}
+function defS(){var t=new Date().toISOString().split('T')[0];return{today:t,dailyGoal:2000,todayTotal:0,todayLogs:[],streak:0,totalLife:0,drops:0,settings:{wake:'07:30',sleep:'23:00',remTimes:['09:00','11:00','14:00','16:00','19:00'],reminderOn:true},achievements:{},collection:{},shopItems:{},equipped:{skin:'default',cupShape:'default',substrate:null,plants:[],rocks:[],cupSkin:null},collectedSkins:[],skinRewardDate:'',storyF:[],selAmt:200,selDrink:'water',friendStreaks:{},lastHF:0,goalSet:false};}
+
+// ====== Data Arrays ======
+var BADGES=[{id:'first_drink',name:'第一滴水',emoji:'💧',desc:'完成第一次喝水记录',cond:function(){return S.todayLogs.length>0}},{id:'three_cups',name:'三杯起步',emoji:'☕',desc:'单日记录3杯水',cond:function(){return S.todayLogs.length>=3}},{id:'five_cups',name:'五杯齐聚',emoji:'🖐️',desc:'单日记录5杯水',cond:function(){return S.todayLogs.length>=5}},{id:'hundred_ml',name:'百毫升初体验',emoji:'💯',desc:'单次记录100ml以上',cond:function(){return S.todayLogs.some(function(l){return l.amt>=100})}},{id:'big_gulp',name:'豪饮一口',emoji:'🥤',desc:'单次记录500ml以上',cond:function(){return S.todayLogs.some(function(l){return l.amt>=500})}},{id:'morning_dew',name:'晨间甘露',emoji:'🌅',desc:'在早上8点前喝水',cond:function(){return S.todayLogs.some(function(l){var h=new Date(l.ts).getHours();return h<8})}},{id:'noon_refresh',name:'午间清醒',emoji:'☀️',desc:'在中午12-14点间喝水',cond:function(){return S.todayLogs.some(function(l){var h=new Date(l.ts).getHours();return h>=12&&h<14})}},{id:'night_calm',name:'晚间润泽',emoji:'🌙',desc:'在晚上21点后喝水',cond:function(){return S.todayLogs.some(function(l){var h=new Date(l.ts).getHours();return h>=21})}},{id:'multi_drink',name:'饮品探索者',emoji:'🧃',desc:'尝试过2种不同饮品',cond:function(){return new Set(S.todayLogs.map(function(l){return l.drink})).size>=2}},{id:'water_pure',name:'纯粹白水',emoji:'💧',desc:'连续5次只喝白水',cond:function(){var last5=S.todayLogs.slice(-5);return last5.length>=5&&last5.every(function(l){return l.drink==='water'})}},{id:'streak_3',name:'小试牛刀',emoji:'🌟',desc:'连续3天达标',cond:function(){return (S.streak||0)>=3}},{id:'streak_5',name:'五日坚持',emoji:'⭐',desc:'连续5天达标',cond:function(){return (S.streak||0)>=5}},{id:'streak_7',name:'一周之王',emoji:'👑',desc:'连续7天达标',cond:function(){return (S.streak||0)>=7}},{id:'streak_10',name:'十日谈',emoji:'📖',desc:'连续10天达标',cond:function(){return (S.streak||0)>=10}},{id:'streak_14',name:'双周勇士',emoji:'⚔️',desc:'连续14天达标',cond:function(){return (S.streak||0)>=14}},{id:'streak_21',name:'习惯养成',emoji:'🌱',desc:'连续21天达标',cond:function(){return (S.streak||0)>=21}},{id:'streak_30',name:'月度之星',emoji:'🏅',desc:'连续30天达标',cond:function(){return (S.streak||0)>=30}},{id:'streak_50',name:'半百连胜',emoji:'🔥',desc:'连续50天达标',cond:function(){return (S.streak||0)>=50}},{id:'streak_100',name:'百日传说',emoji:'💎',desc:'连续100天达标',cond:function(){return (S.streak||0)>=100}},{id:'streak_365',name:'一年之约',emoji:'🌟',desc:'连续365天达标',cond:function(){return (S.streak||0)>=365}},{id:'total_1L',name:'初见成效',emoji:'🫗',desc:'累计喝水1升',cond:function(){return S.totalLife>=1000}},{id:'total_5L',name:'小有成就',emoji:'🪣',desc:'累计喝水5升',cond:function(){return S.totalLife>=5000}},{id:'total_10L',name:'十升突破',emoji:'🧊',desc:'累计喝水10升',cond:function(){return S.totalLife>=10000}},{id:'total_20L',name:'二十而冠',emoji:'🎂',desc:'累计喝水20升',cond:function(){return S.totalLife>=20000}},{id:'total_30L',name:'三十而立',emoji:'🏠',desc:'累计喝水30升',cond:function(){return S.totalLife>=30000}},{id:'total_50L',name:'半百之饮',emoji:'🌊',desc:'累计喝水50升',cond:function(){return S.totalLife>=50000}},{id:'total_75L',name:'七五大关',emoji:'🐋',desc:'累计喝水75升',cond:function(){return S.totalLife>=75000}},{id:'total_100L',name:'世纪之饮',emoji:'🏆',desc:'累计喝水100升',cond:function(){return S.totalLife>=100000}},{id:'total_150L',name:'江河入海',emoji:'🌊',desc:'累计喝水150升',cond:function(){return S.totalLife>=150000}},{id:'total_200L',name:'水之巨人',emoji:'🦣',desc:'累计喝水200升',cond:function(){return S.totalLife>=200000}},{id:'total_300L',name:'湖海之量',emoji:'🏞️',desc:'累计喝水300升',cond:function(){return S.totalLife>=300000}},{id:'total_500L',name:'海洋之心',emoji:'💙',desc:'累计喝水500升',cond:function(){return S.totalLife>=500000}},{id:'total_750L',name:'水神降临',emoji:'🔱',desc:'累计喝水750升',cond:function(){return S.totalLife>=750000}},{id:'total_1000L',name:'千升传奇',emoji:'👑',desc:'累计喝水1000升',cond:function(){return S.totalLife>=1000000}},{id:'total_2000L',name:'水灵宝之王',emoji:'🏰',desc:'累计喝水2000升',cond:function(){return S.totalLife>=2000000}},{id:'dawn_3',name:'黎明使者',emoji:'🌄',desc:'连续3天7点前喝水',cond:function(){var early=S.todayLogs.filter(function(l){return new Date(l.ts).getHours()<7});return early.length>=3}},{id:'morning_7',name:'晨型人',emoji:'☀️',desc:'连续7天8点前喝水',cond:function(){var early=S.todayLogs.filter(function(l){return new Date(l.ts).getHours()<8});return early.length>=7}},{id:'lunch_companion',name:'午餐伴侣',emoji:'🍱',desc:'连续5天12点左右喝水',cond:function(){var noon=S.todayLogs.filter(function(l){var h=new Date(l.ts).getHours();return h>=11&&h<=13});return noon.length>=5}},{id:'afternoon_tea',name:'下午茶时间',emoji:'🫖',desc:'连续5天15点左右喝水',cond:function(){var tea=S.todayLogs.filter(function(l){var h=new Date(l.ts).getHours();return h>=14&&h<=16});return tea.length>=5}},{id:'sunset_sip',name:'落日小酌',emoji:'🌇',desc:'连续3天18点左右喝水',cond:function(){var sunset=S.todayLogs.filter(function(l){var h=new Date(l.ts).getHours();return h>=17&&h<=19});return sunset.length>=3}},{id:'night_owl_3',name:'夜猫子',emoji:'🦉',desc:'连续3天22点后喝水',cond:function(){var late=S.todayLogs.filter(function(l){return new Date(l.ts).getHours()>=22});return late.length>=3}},{id:'night_owl_7',name:'暗夜水母',emoji:'🌑',desc:'连续7天22点后喝水',cond:function(){var late=S.todayLogs.filter(function(l){return new Date(l.ts).getHours()>=22});return late.length>=7}},{id:'midnight_sip',name:'午夜精灵',emoji:'🧚',desc:'凌晨0-3点喝过水',cond:function(){return S.todayLogs.some(function(l){var h=new Date(l.ts).getHours();return h>=0&&h<3})}},{id:'weekend_warrior',name:'周末战士',emoji:'🎉',desc:'周末达标',cond:function(){var d=new Date().getDay();return (d===0||d===6)&&S.todayTotal>=S.dailyGoal}},{id:'workday_hero',name:'工作日英雄',emoji:'💼',desc:'工作日连续5天达标',cond:function(){return false}},{id:'new_year',name:'新年第一杯',emoji:'🎊',desc:'1月1日喝水',cond:function(){var d=new Date();return d.getMonth()===0&&d.getDate()===1&&S.todayTotal>0}},{id:'birthday_drink',name:'生日之饮',emoji:'🎂',desc:'生日当天达标',cond:function(){return false}},{id:'rainy_day',name:'雨中即饮',emoji:'🌧️',desc:'下雨天达标',cond:function(){return false}},{id:'snow_day',name:'雪中送水',emoji:'❄️',desc:'下雪天达标',cond:function(){return false}},{id:'full_moon',name:'月圆之饮',emoji:'🌕',desc:'满月日达标',cond:function(){return false}},{id:'first_friend',name:'初识好友',emoji:'🤝',desc:'添加第一个好友',cond:function(){return U&&U.friends&&U.friends.length>=1}},{id:'three_friends',name:'三人行',emoji:'👫',desc:'添加3个好友',cond:function(){return U&&U.friends&&U.friends.length>=3}},{id:'five_friends',name:'五湖四海',emoji:'🌍',desc:'添加5个好友',cond:function(){return U&&U.friends&&U.friends.length>=5}},{id:'ten_friends',name:'十全十美',emoji:'💫',desc:'添加10个好友',cond:function(){return U&&U.friends&&U.friends.length>=10}},{id:'water_gift_1',name:'乐于助人',emoji:'🎁',desc:'浇灌好友1次',cond:function(){return Object.values(S.friendStreaks||{}).reduce(function(a,b){return a+b},0)>=1}},{id:'water_gift_5',name:'爱心大使',emoji:'💝',desc:'浇灌好友5次',cond:function(){return Object.values(S.friendStreaks||{}).reduce(function(a,b){return a+b},0)>=5}},{id:'water_gift_10',name:'友谊之泉',emoji:'⛲',desc:'浇灌好友10次',cond:function(){return Object.values(S.friendStreaks||{}).reduce(function(a,b){return a+b},0)>=10}},{id:'water_gift_25',name:'甘霖使者',emoji:'🌧️',desc:'浇灌好友25次',cond:function(){return Object.values(S.friendStreaks||{}).reduce(function(a,b){return a+b},0)>=25}},{id:'water_gift_50',name:'活水之源',emoji:'💦',desc:'浇灌好友50次',cond:function(){return Object.values(S.friendStreaks||{}).reduce(function(a,b){return a+b},0)>=50}},{id:'friend_streak_3',name:'友情萌芽',emoji:'🌱',desc:'友情连胜3天',cond:function(){return Object.values(S.friendStreaks||{}).some(function(s){return s>=3})}},{id:'friend_streak_7',name:'并肩作战',emoji:'👬',desc:'友情连胜7天',cond:function(){return Object.values(S.friendStreaks||{}).some(function(s){return s>=7})}},{id:'friend_streak_14',name:'铁杆搭档',emoji:'💪',desc:'友情连胜14天',cond:function(){return Object.values(S.friendStreaks||{}).some(function(s){return s>=14})}},{id:'friend_streak_30',name:'灵魂伴侣',emoji:'💞',desc:'友情连胜30天',cond:function(){return Object.values(S.friendStreaks||{}).some(function(s){return s>=30})}},{id:'be_watered_1',name:'滴水之恩',emoji:'🙏',desc:'被好友浇灌1次',cond:function(){return false}},{id:'be_watered_5',name:'涌泉相报',emoji:'🌸',desc:'被好友浇灌5次',cond:function(){return false}},{id:'equip_skin',name:'换装达人',emoji:'👗',desc:'装备一个皮肤',cond:function(){return S.equipped?.skin&&S.equipped.skin!=='default'}},{id:'equip_3skin',name:'皮肤收藏家',emoji:'🎭',desc:'拥有3个皮肤',cond:function(){return Object.keys(S.shopItems||{}).filter(function(k){return k.startsWith('skin')}).length>=3}},{id:'equip_cup',name:'杯形改造',emoji:'🏺',desc:'装备一个杯子形状',cond:function(){return S.equipped?.cupShape&&S.equipped.cupShape!=='default'}},{id:'equip_allcup',name:'杯子博物馆',emoji:'🏛️',desc:'拥有所有杯子形状',cond:function(){return ['cup_heart','cup_star','cup_flask'].every(function(id){return S.shopItems[id]})}},{id:'equip_substrate',name:'铺底专家',emoji:'🏖️',desc:'装备底砂',cond:function(){return !!S.equipped?.substrate}},{id:'equip_plant',name:'水培达人',emoji:'🪴',desc:'装备植物',cond:function(){return S.equipped?.plants?.length>0}},{id:'equip_rock',name:'石来运转',emoji:'🪨',desc:'装备石头',cond:function(){return S.equipped?.rocks?.length>0}},{id:'full_decor',name:'全副武装',emoji:'✨',desc:'同时装备皮肤+杯形+底砂+植物+石头',cond:function(){return S.equipped?.skin&&S.equipped.skin!=='default'&&S.equipped?.cupShape&&S.equipped.cupShape!=='default'&&!!S.equipped?.substrate&&S.equipped?.plants?.length>0&&S.equipped?.rocks?.length>0}},{id:'drops_100',name:'水滴百夫长',emoji:'💰',desc:'累计获得100水滴',cond:function(){return S.drops>=100}},{id:'drops_500',name:'水滴富翁',emoji:'💎',desc:'累计获得500水滴',cond:function(){return S.drops>=500}},{id:'drops_1000',name:'水滴传说',emoji:'👑',desc:'累计获得1000水滴',cond:function(){return S.drops>=1000}},{id:'animal_1',name:'初次邂逅',emoji:'🐾',desc:'解锁第一种动物',cond:function(){var tl=S.totalLife/1000;return ANIMALS.some(function(a){return tl>=a.th})}},{id:'animal_5',name:'动物朋友',emoji:'🐕',desc:'解锁5种动物',cond:function(){var tl=S.totalLife/1000;return ANIMALS.filter(function(a){return tl>=a.th}).length>=5}},{id:'animal_10',name:'动物园长',emoji:'🦁',desc:'解锁10种动物',cond:function(){var tl=S.totalLife/1000;return ANIMALS.filter(function(a){return tl>=a.th}).length>=10}},{id:'animal_20',name:'动物学家',emoji:'🔬',desc:'解锁20种动物',cond:function(){var tl=S.totalLife/1000;return ANIMALS.filter(function(a){return tl>=a.th}).length>=20}},{id:'animal_50',name:'万物有灵',emoji:'🌍',desc:'解锁50种动物',cond:function(){var tl=S.totalLife/1000;return ANIMALS.filter(function(a){return tl>=a.th}).length>=50}},{id:'story_1',name:'故事开始',emoji:'📖',desc:'解锁第一章故事',cond:function(){return S.storyF&&S.storyF.length>=1}},{id:'story_3',name:'渐入佳境',emoji:'📚',desc:'解锁3章故事',cond:function(){return S.storyF&&S.storyF.length>=3}},{id:'story_5',name:'博闻强识',emoji:'🎓',desc:'解锁5章故事',cond:function(){return S.storyF&&S.storyF.length>=5}},{id:'story_all',name:'全剧情通关',emoji:'🎬',desc:'解锁全部故事章节',cond:function(){return S.storyF&&S.storyF.length>=STORIES.length}},{id:'all_badges_50',name:'徽章猎人',emoji:'🎯',desc:'解锁50个徽章',cond:function(){return Object.values(S.achievements||{}).filter(Boolean).length>=50}},{id:'coffee_lover',name:'咖啡爱好者',emoji:'☕',desc:'累计10次咖啡记录',cond:function(){return S.todayLogs.filter(function(l){return l.drink==='coffee'}).length>=10}},{id:'juice_fan',name:'果汁达人',emoji:'🧃',desc:'累计10次果汁记录',cond:function(){return S.todayLogs.filter(function(l){return l.drink==='juice'}).length>=10}},{id:'milk_lover',name:'牛奶控',emoji:'🥛',desc:'累计10次牛奶记录',cond:function(){return S.todayLogs.filter(function(l){return l.drink==='milk'}).length>=10}},{id:'sports_drinker',name:'运动健将',emoji:'🏃',desc:'累计10次运动饮料记录',cond:function(){return S.todayLogs.filter(function(l){return l.drink==='sports'}).length>=10}},{id:'exact_200',name:'精准200',emoji:'🎯',desc:'恰好记录200ml 5次',cond:function(){return S.todayLogs.filter(function(l){return l.amt===200}).length>=5}},{id:'exact_500',name:'豪迈500',emoji:'🍺',desc:'恰好记录500ml 5次',cond:function(){return S.todayLogs.filter(function(l){return l.amt===500}).length>=5}},{id:'high_five_10',name:'击掌达人',emoji:'✋',desc:'和水灵宝击掌10次',cond:function(){return false}},{id:'high_five_100',name:'灵魂击掌',emoji:'💥',desc:'和水灵宝击掌100次',cond:function(){return false}},{id:'perfect_day',name:'完美一天',emoji:'✨',desc:'单日记录恰好达到目标',cond:function(){return S.todayTotal===S.dailyGoal}},{id:'double_goal',name:'超额完成',emoji:'🚀',desc:'单日记录达到目标2倍',cond:function(){return S.todayTotal>=S.dailyGoal*2}}];
+
+var ANIMALS=[{name:'蜜蜂',emoji:'🐝',th:0.0001,fact:'采集花蜜的同时也传播水分'},{name:'蚂蚁',emoji:'🐜',th:0.0002,fact:'通过体表蒸发调节水分'},{name:'蝴蝶',emoji:'🦋',th:0.0003,fact:'从泥浆中获取矿物质和水分'},{name:'蜗牛',emoji:'🐌',th:0.0005,fact:'分泌粘液保持身体湿润'},{name:'蜂鸟',emoji:'🐦',th:0.005,fact:'每天饮花蜜量达体重8倍'},{name:'树蛙',emoji:'🐸',th:0.01,fact:'通过皮肤吸收水分'},{name:'仓鼠',emoji:'🐹',th:0.02,fact:'从食物中获取大部分水分'},{name:'海豚',emoji:'🐬',th:0.03,fact:'通过食物摄取水分，不直接喝海水'},{name:'考拉',emoji:'🐨',th:0.05,fact:'从桉树叶获取90%水分'},{name:'企鹅',emoji:'🐧',th:0.08,fact:'鼻腺可过滤海水盐分'},{name:'家猫',emoji:'🐱',th:0.2,fact:'高效肾脏，食物中取水'},{name:'兔子',emoji:'🐰',th:0.5,fact:'从蔬菜中摄取大量水分'},{name:'金毛犬',emoji:'🐕',th:1,fact:'每天需喝约1升水'},{name:'北极熊',emoji:'🐻‍❄️',th:1.5,fact:'可从海豹脂肪中获取代谢水'},{name:'熊猫',emoji:'🐼',th:2,fact:'每天花14小时吃竹子补水'},{name:'长颈鹿',emoji:'🦒',th:3,fact:'一次可喝38升，撑好几天'},{name:'骆驼',emoji:'🐪',th:5,fact:'10分钟能喝100升水'},{name:'河马',emoji:'🦛',th:8,fact:'皮肤分泌红色防晒保湿液体'},{name:'海龟',emoji:'🐢',th:10,fact:'通过泪腺排出体内多余盐分'},{name:'斑马',emoji:'🦓',th:12,fact:'每天需饮水一次，不敢远离水源'},{name:'狮子',emoji:'🦁',th:15,fact:'可从猎物血液中获取水分'},{name:'袋鼠',emoji:'🦘',th:18,fact:'沙漠袋鼠几乎不用喝水'},{name:'鹦鹉',emoji:'🦜',th:20,fact:'热带鸟类需频繁饮水和沐浴'},{name:'大象',emoji:'🐘',th:25,fact:'每天喝150升水，用鼻子吸8升'},{name:'鲨鱼',emoji:'🦈',th:30,fact:'体内尿素保持体液渗透平衡'},{name:'章鱼',emoji:'🐙',th:35,fact:'血液含铜，呈蓝色'},{name:'水獭',emoji:'🦦',th:40,fact:'每天吃体重25%的食物来补水'},{name:'火烈鸟',emoji:'🦩',th:45,fact:'可饮用接近沸腾的温泉咸水'},{name:'驯鹿',emoji:'🦌',th:50,fact:'吃苔藓补充水分，可长途迁徙'},{name:'北极狐',emoji:'🦊',th:55,fact:'雪中刨食，代谢冰雪获取水分'},{name:'海豹',emoji:'🦭',th:60,fact:'哺乳期母海豹完全不吃不喝'},{name:'鳄鱼',emoji:'🐊',th:65,fact:'可数月不进食，靠体内储水存活'},{name:'鲸鱼',emoji:'🐋',th:75,fact:'蓝鲸一口吞下50吨海水过滤磷虾'},{name:'猩猩',emoji:'🦧',th:85,fact:'用树叶做杯子接雨水喝'},{name:'犀牛',emoji:'🦏',th:100,fact:'每天需喝80升，爱滚泥浆保湿'},{name:'树懒',emoji:'🦥',th:115,fact:'从树叶露水中获取足够水分'},{name:'穿山甲',emoji:'🦬',th:130,fact:'用长舌舔食蚁穴中的水分'},{name:'海马',emoji:'🦑',th:145,fact:'雄性海马育儿袋储水孵卵'},{name:'丹顶鹤',emoji:'🦩',th:160,fact:'湿地涉禽，喙像吸管一样饮水'},{name:'水牛',emoji:'🐃',th:180,fact:'高温天需每天泡水塘降温补水'},{name:'海狮',emoji:'🦭',th:200,fact:'潜水20分钟后上浮快速补水'},{name:'狐獴',emoji:'🦡',th:220,fact:'从蝎子和甲虫体内获取水分'},{name:'鸭嘴兽',emoji:'🦤',th:240,fact:'在水中闭眼捕食，靠电感应找猎物'},{name:'变色龙',emoji:'🦎',th:260,fact:'用舌头收集叶片上的露珠'},{name:'角马',emoji:'🐂',th:280,fact:'大迁徙中冒险渡河只为饮水'},{name:'水母',emoji:'🪼',th:300,fact:'身体98%是水，是真正的活水精灵'},{name:'翠鸟',emoji:'🐦',th:330,fact:'俯冲入水捕鱼，精准如箭'},{name:'蜥蜴',emoji:'🦎',th:360,fact:'沙漠蜥蜴用鳞片收集晨露'},{name:'青蛙',emoji:'🐸',th:400,fact:'皮肤是呼吸器官，必须保持湿润'},{name:'塘鹅',emoji:'🦢',th:440,fact:'可饮用海水，盐腺排出多余盐分'},{name:'蜘蛛',emoji:'🕷️',th:480,fact:'蛛网上凝结的露水是最佳饮水'},{name:'海星',emoji:'🌟',th:520,fact:'通过管足系统吸收海水养分'},{name:'珊瑚',emoji:'🪸',th:560,fact:'珊瑚虫构建海洋中的水下城市'},{name:'蓝鲸',emoji:'🐋',th:620,fact:'地球上有史以来最大的动物'},{name:'抹香鲸',emoji:'🐳',th:700,fact:'可潜入2000米深海捕巨型乌贼'},{name:'海獭',emoji:'🦦',th:800,fact:'仰泳吃东西，用石头敲开贝壳'},{name:'琵鹭',emoji:'🐢',th:900,fact:'用勺子状喙在水中扫荡觅食'},{name:'河狸',emoji:'🦫',th:1000,fact:'建造水坝改变河流生态的工程师'},{name:'海象',emoji:'🦭',th:1200,fact:'长牙用于破冰和海底挖蛤蜊'},{name:'水蜘蛛',emoji:'🕸️',th:1400,fact:'唯一终身生活在水下的蜘蛛'},{name:'海胆',emoji:'🔴',th:1600,fact:'用管足吸海水中的营养'},{name:'海螺',emoji:'🐚',th:1800,fact:'壳内储存水分度过退潮'},{name:'水黾',emoji:'🪲',th:2000,fact:'利用水面张力在水上行走'},{name:'鲑鱼',emoji:'🐟',th:2200,fact:'洄游数千公里只为产卵'},{name:'海鳗',emoji:'🪱',th:2400,fact:'栖息在珊瑚礁缝隙中捕猎'},{name:'飞鱼',emoji:'🐠',th:2600,fact:'可跃出水面滑翔200米'},{name:'水蛭',emoji:'🦠',th:2800,fact:'吸血时分泌抗凝血物质'},{name:'海兔',emoji:'🐌',th:3000,fact:'以海藻为食，色彩绚丽多变'},{name:'灯笼鱼',emoji:'🪸',th:3300,fact:'用发光器在深海中交流'},{name:'蝠鲼',emoji:'🦑',th:3600,fact:'翼展可达7米的海洋巨兽'},{name:'海蛇',emoji:'🐍',th:3900,fact:'可潜水2小时不换气'},{name:'弹涂鱼',emoji:'🐡',th:4200,fact:'能在陆地上用皮肤呼吸'},{name:'旗鱼',emoji:'🐠',th:4500,fact:'游泳速度可达110km/h'},{name:'海牛',emoji:'🦭',th:4800,fact:'每天吃50公斤海草'},{name:'独角鲸',emoji:'🦄',th:5100,fact:'长牙是感应水温的器官'},{name:'海鸥',emoji:'🐦',th:5400,fact:'可从海水中直接饮水'},{name:'军舰鸟',emoji:'🐦',th:5700,fact:'可连续飞行数周不落地'},{name:'射水鱼',emoji:'🐟',th:6000,fact:'喷水击落昆虫命中率极高'},{name:'狮子鱼',emoji:'🐠',th:6300,fact:'美丽的鳍刺含有剧毒'},{name:'海葵',emoji:'🪸',th:6600,fact:'与小丑鱼共生互利'},{name:'海参',emoji:'🥒',th:6900,fact:'受惊时排出内脏迷惑捕食者'},{name:'电鳗',emoji:'⚡',th:7200,fact:'可释放600伏电压'},{name:'巨骨舌鱼',emoji:'🐟',th:7500,fact:'亚马逊最大的淡水鱼'},{name:'箭毒蛙',emoji:'🐸',th:7800,fact:'皮肤分泌的毒素一滴致命'},{name:'海蛞蝓',emoji:'🦋',th:8100,fact:'地球上最五彩斑斓的生物'},{name:'座头鲸',emoji:'🐋',th:8500,fact:'雄性唱的歌可持续数小时'},{name:'格陵兰鲨',emoji:'🦈',th:9000,fact:'寿命可达400年的极地鲨鱼'},{name:'水熊虫',emoji:'🦠',th:9500,fact:'能在真空中存活的地球最强生物'},{name:'盲鳗',emoji:'🐍',th:10000,fact:'分泌粘液堵住捕食者的鳃'},{name:'皇带鱼',emoji:'🐟',th:11000,fact:'最长可达11米的深海蛇形鱼'},{name:'海龙',emoji:'🐉',th:12000,fact:'雄性在育儿袋中孵卵'},{name:'小丑鱼',emoji:'🐠',th:13000,fact:'出生时为雄性可变为雌性'},{name:'虎鲸',emoji:'🐳',th:14000,fact:'海洋顶级掠食者群体合作狩猎'},{name:'水滴鱼',emoji:'🐡',th:15000,fact:'深海高压下维持凝胶状身体'},{name:'海鬣蜥',emoji:'🦎',th:16000,fact:'唯一能在海中觅食的蜥蜴'},{name:'大王乌贼',emoji:'🦑',th:18000,fact:'眼球直径可达30厘米'},{name:'姥鲨',emoji:'🦈',th:20000,fact:'滤食性鲨鱼每天过滤数千吨海水'},{name:'腔棘鱼',emoji:'🐟',th:25000,fact:'4亿年前的活化石'},{name:'水灵',emoji:'🫧',th:50000,fact:'传说中水的精灵永远守护生命之源'},{name:'凤凰螺',emoji:'🐚',th:80000,fact:'古生物学家发现的最古老的螺类之一'}];
+var CUP_SKINS=[{id:'cup_milk',name:'牛奶杯',emoji:'🥛',rarity:'common',desc:'经典白色马克杯',width:'210',height:'175',shape:'22px 22px 65px 65px',bgColor:'#FAFAFA',borderColor:'#E0E0E0'},{id:'cup_straw',name:'吸管杯',emoji:'🥤',rarity:'common',desc:'带吸管的随行杯',width:'140',height:'215',shape:'28px 28px 32px 32px',bgColor:'#FFF3E0',borderColor:'#FFCC80'},{id:'cup_ice',name:'冰杯',emoji:'🧊',rarity:'common',desc:'透明冰块纹理',width:'175',height:'195',shape:'4px 4px 55px 55px',bgColor:'#E3F2FD',borderColor:'#90CAF9'},{id:'cup_tea',name:'茶杯',emoji:'🍵',rarity:'common',desc:'日式抹茶碗',width:'210',height:'155',shape:'50% 50% 35px 35px',bgColor:'#E8F5E9',borderColor:'#A5D6A7'},{id:'cup_sake',name:'清酒杯',emoji:'🍶',rarity:'common',desc:'小巧陶制酒杯',width:'140',height:'145',shape:'50%',bgColor:'#FFFDE7',borderColor:'#C0CA33'},{id:'cup_measuring',name:'量杯',emoji:'🫗',rarity:'common',desc:'实验室玻璃量杯',width:'145',height:'215',shape:'2px 2px 55px 55px',bgColor:'#F3E5F5',borderColor:'#CE93D8'},{id:'cup_flask',name:'锥形瓶',emoji:'🧪',rarity:'common',desc:'化学实验室锥形瓶',width:'135',height:'225',shape:'2px 2px 60px 60px',bgColor:'#E1F5FE',borderColor:'#81D4FA'},{id:'cup_pottery',name:'陶罐',emoji:'🏺',rarity:'common',desc:'古朴的手工陶罐',width:'175',height:'180',shape:'45px 45px 35px 35px',bgColor:'#EFEBE9',borderColor:'#BCAAA4'},{id:'cup_bucket',name:'小水桶',emoji:'🪣',rarity:'common',desc:'迷你木质水桶',width:'160',height:'175',shape:'3px 3px 55px 55px',bgColor:'#FFE0B2',borderColor:'#FFB74D'},{id:'cup_bottle',name:'水瓶',emoji:'🧴',rarity:'common',desc:'便携运动水瓶',width:'145',height:'230',shape:'32px 32px 32px 32px',bgColor:'#E8EAF6',borderColor:'#7986CB'},{id:'cup_champagne',name:'香槟杯',emoji:'🍾',rarity:'common',desc:'细长优雅香槟杯',width:'105',height:'255',shape:'4px 4px 14px 14px',bgColor:'#FFF8E1',borderColor:'#FFD54F'},{id:'cup_whiskey',name:'威士忌杯',emoji:'🥃',rarity:'common',desc:'厚底水晶杯',width:'215',height:'148',shape:'6px 6px 55px 55px',bgColor:'#F5F5F5',borderColor:'#BDBDBD'},{id:'cup_cocktail',name:'鸡尾酒杯',emoji:'🍸',rarity:'common',desc:'V形马天尼杯',width:'115',height:'235',shape:'2px 2px 16px 16px',bgColor:'#FCE4EC',borderColor:'#F48FB1'},{id:'cup_mate',name:'马黛茶杯',emoji:'🧉',rarity:'common',desc:'南美传统葫芦杯',width:'185',height:'165',shape:'55% 55% 30% 30%',bgColor:'#E8F5E9',borderColor:'#66BB6A'},{id:'cup_coffee',name:'马克杯',emoji:'☕',rarity:'common',desc:'温暖咖啡马克杯',width:'190',height:'195',shape:'18px 18px 50px 50px',bgColor:'#EFEBE9',borderColor:'#8D6E63'},{id:'cup_rainbow',name:'彩虹杯',emoji:'🌈',rarity:'rare',desc:'七彩渐变光芒',width:'180',height:'200',shape:'18px 18px 50px 50px',bgColor:'linear-gradient(135deg,#FF6B6B,#FFD93D,#6BCB77,#4D96FF,#9B59B6)',borderColor:'#FFD93D'},{id:'cup_star',name:'星光杯',emoji:'⭐',rarity:'rare',desc:'闪烁星光效果',width:'180',height:'200',shape:'15px 15px 52px 52px',bgColor:'#FFF8E1',borderColor:'#FFD54F'},{id:'cup_moon',name:'月牙杯',emoji:'🌙',rarity:'rare',desc:'弯月形状杯身',width:'170',height:'210',shape:'50% 50% 15% 15% / 40% 40% 15% 15%',bgColor:'#E8EAF6',borderColor:'#7986CB'},{id:'cup_crystal',name:'水晶球杯',emoji:'🔮',rarity:'rare',desc:'占卜水晶球造型',width:'155',height:'160',shape:'50%',bgColor:'#EDE7F6',borderColor:'#B39DDB'},{id:'cup_unicorn',name:'独角兽杯',emoji:'🦄',rarity:'rare',desc:'梦幻独角兽角',width:'170',height:'210',shape:'10px 10px 60px 60px',bgColor:'linear-gradient(180deg,#F3E5F5,#E1BEE7)',borderColor:'#CE93D8'},{id:'cup_shell',name:'贝壳杯',emoji:'🐚',rarity:'rare',desc:'海螺贝壳造型',width:'200',height:'185',shape:'50px 50px 6px 6px',bgColor:'#FFFDE7',borderColor:'#FFCA28'},{id:'cup_sakura',name:'樱花杯',emoji:'🌸',rarity:'rare',desc:'落英缤纷樱花',width:'180',height:'200',shape:'25px 25px 50px 50px',bgColor:'#FCE4EC',borderColor:'#F48FB1'},{id:'cup_watermelon',name:'西瓜杯',emoji:'🍉',rarity:'rare',desc:'夏日西瓜切片',width:'195',height:'185',shape:'15px 15px 48px 48px',bgColor:'linear-gradient(180deg,#E53935,#C62828)',borderColor:'#4CAF50'},{id:'cup_pumpkin',name:'南瓜杯',emoji:'🎃',rarity:'rare',desc:'万圣节南瓜灯',width:'200',height:'170',shape:'45px 45px 12px 12px',bgColor:'#FFF3E0',borderColor:'#FF9800'},{id:'cup_snowflake',name:'雪花杯',emoji:'❄️',rarity:'rare',desc:'晶莹雪花纹路',width:'180',height:'200',shape:'16px 16px 55px 55px',bgColor:'#E3F2FD',borderColor:'#90CAF9'},{id:'cup_crown',name:'皇冠杯',emoji:'👑',rarity:'epic',desc:'金色皇冠装饰',width:'180',height:'200',shape:'20px 20px 48px 48px',bgColor:'linear-gradient(180deg,#FFF8E1,#FFE082)',borderColor:'#FFB300'},{id:'cup_diamond',name:'钻石杯',emoji:'💎',rarity:'epic',desc:'钻石切割纹理',width:'175',height:'205',shape:'2px 2px 58px 58px',bgColor:'#E3F2FD',borderColor:'#42A5F5'},{id:'cup_dragon_scale',name:'龙鳞杯',emoji:'🐉',rarity:'epic',desc:'龙鳞层叠质感',width:'185',height:'195',shape:'8px 25px 8px 25px',bgColor:'linear-gradient(180deg,#1B5E20,#4CAF50)',borderColor:'#FFD700'},{id:'cup_wave',name:'海浪杯',emoji:'🌊',rarity:'epic',desc:'碧波海浪雕刻',width:'195',height:'200',shape:'20px 20px 30% 60%',bgColor:'linear-gradient(180deg,#039BE5,#E3F2FD)',borderColor:'#0277BD'},{id:'cup_fire',name:'烈焰杯',emoji:'🔥',rarity:'epic',desc:'熔岩火焰纹路',width:'175',height:'200',shape:'12px 12px 50px 50px',bgColor:'linear-gradient(180deg,#FF5722,#FF9800)',borderColor:'#D84315'},{id:'cup_earth',name:'地球杯',emoji:'🌍',rarity:'epic',desc:'蓝色星球造型',width:'170',height:'175',shape:'50% 50% 25% 25% / 20% 20% 50% 50%',bgColor:'linear-gradient(180deg,#29B6F6,#81D4FA)',borderColor:'#4CAF50'},{id:'cup_saturn',name:'土星杯',emoji:'🪐',rarity:'epic',desc:'带光环的土星',width:'160',height:'165',shape:'50%',bgColor:'#FFF3E0',borderColor:'#FFB74D'},{id:'cup_butterfly',name:'蝴蝶杯',emoji:'🦋',rarity:'epic',desc:'蝶翼双展造型',width:'195',height:'195',shape:'35px 8px 35px 55px',bgColor:'linear-gradient(135deg,#42A5F5,#AB47BC)',borderColor:'#7B1FA2'},{id:'cup_champion',name:'冠军杯',emoji:'🏆',rarity:'legendary',desc:'100天连胜专属',width:'180',height:'200',shape:'28px 28px 38px 38px',bgColor:'linear-gradient(180deg,#FFD54F,#FF8F00)',borderColor:'#FF6D00'},{id:'cup_dragon',name:'龙之杯',emoji:'🐲',rarity:'legendary',desc:'累计100升解锁',width:'185',height:'210',shape:'35px 8px 35px 55px',bgColor:'linear-gradient(180deg,#E8F5E9,#2E7D32)',borderColor:'#1B5E20'},{id:'cup_sun',name:'太阳杯',emoji:'🌞',rarity:'legendary',desc:'365天连续达标',width:'155',height:'160',shape:'50%',bgColor:'linear-gradient(180deg,#FFD740,#FF8F00)',borderColor:'#FFD740'},{id:'cup_skull',name:'骷髅杯',emoji:'💀',rarity:'legendary',desc:'深夜喝水10次',width:'180',height:'200',shape:'28px 28px 42px 42px',bgColor:'#ECEFF1',borderColor:'#607D8B'},{id:'cup_circus',name:'马戏团杯',emoji:'🎪',rarity:'legendary',desc:'集齐40款皮肤',width:'195',height:'190',shape:'40% 8% 35% 55% / 12% 35% 50% 30%',bgColor:'linear-gradient(135deg,#E53935,#FFD740,#2196F3)',borderColor:'#FFD740'},{id:'cup_xmas',name:'圣诞杯',emoji:'🎄',rarity:'limited',desc:'12月达标获得',width:'180',height:'200',shape:'22px 22px 42px 42px',bgColor:'linear-gradient(180deg,#E53935,#B71C1C)',borderColor:'#388E3C'},{id:'cup_newyear',name:'新年杯',emoji:'🎊',rarity:'limited',desc:'元旦达标获得',width:'180',height:'200',shape:'20px 20px 52px 52px',bgColor:'linear-gradient(180deg,#FF5252,#FFD740)',borderColor:'#FFD740'},{id:'cup_halloween',name:'万圣节杯',emoji:'🎃',rarity:'limited',desc:'10月达标获得',width:'200',height:'175',shape:'40px 40px 14px 14px',bgColor:'linear-gradient(180deg,#FF6F00,#BF360C)',borderColor:'#FF8F00'},{id:'cup_spring',name:'春节杯',emoji:'🏮',rarity:'limited',desc:'春节达标获得',width:'180',height:'200',shape:'18px 18px 52px 52px',bgColor:'linear-gradient(180deg,#C62828,#FFD740)',borderColor:'#B71C1C'},{id:'cup_valentine',name:'情人节杯',emoji:'💝',rarity:'limited',desc:'2月14日达标获得',width:'180',height:'200',shape:'50% 50% 30% 30% / 20% 35% 45% 20%',bgColor:'linear-gradient(180deg,#F48FB1,#FCE4EC)',borderColor:'#E91E63'}];
+var STORIES=[
+  {id:1,th:5,title:'干涸的泉眼',text:'在水之仙境的最深处，有一眼千年泉眼，它日夜不停地涌出清澈的泉水，滋养着整个仙境。但不知从何时起，泉眼开始干涸，仙子们焦急地寻找水源，却一无所获。直到有一天，一位少年无意间将一杯清水倒在了干涸的泉眼上，奇迹发生了——泉眼重新涌出了清澈的泉水，水灵宝也因此诞生。'},
+  {id:2,th:10,title:'水灵宝诞生',text:'泉眼深处，一只晶莹的小水母缓缓升起——这就是由纯净水元素凝结而成的水灵宝。它有着半透明的身体，触手轻轻摆动，发出微弱的蓝光。水灵宝懵懂地环顾四周，第一次感受到了水的流动，它兴奋地游动起来，触碰到泉壁上的每一滴水珠，都会绽放出小小的水花。'},
+  {id:3,th:20,title:'彩虹瀑布',text:'随着喝水的人越来越多，彩虹瀑布重新奔流，水灵宝在彩虹下欢快地起舞。它发现每当有人喝下一杯水，瀑布的水流就会变得更湍急一些，彩虹也会变得更加绚丽。水灵宝决定要找到七色彩虹的源头，它沿着瀑布逆流而上，在云端找到了彩虹的故乡。'},
+  {id:4,th:30,title:'水晶森林',text:'清澈的水流滋养出透明的水晶树，水灵宝穿梭其间，每触碰一棵树便绽放一朵水花。水晶森林是一个神奇的地方，这里的树木都是由千年寒冰凝结而成的。水灵宝在森林深处发现了一面巨大的冰镜，镜中映出了它未来长大的模样——一只威武的水灵宝守护者。'},
+  {id:5,th:35,title:'永恒之泉',text:'仙境完全复苏，水灵宝戴上永恒王冠。每一个用心喝水的人，都与仙境有了深深羁绊。永恒之泉是仙境的核心，它连接着人间所有的江河湖海。水灵宝坐在泉边，能听到来自世界各地的水声——雨滴落在屋顶的声响、海浪拍击礁石的低吼、溪流穿过森林的轻唱。'},
+  {id:6,th:40,title:'深海奇遇',text:'水灵宝游进了深海，遇到了会发光的水母族群，它们教会了它用光芒照亮黑暗。深海是一个完全陌生的世界，没有阳光，却有数不清的生物散发着幽幽的蓝光。水灵宝学着那些发光的水母，努力让自己的身体也亮起来，终于，它成功了——它成为了深海里最小却最亮的一盏"灯"。'},
+  {id:7,th:55,title:'云端之上',text:'有一天水灵宝蒸发到云层，俯瞰大地河流，明白了水循环的伟大意义。在云端，它看到了整个世界的水系地图——每条河流都像血管一样分布在大地上。水灵宝突然明白了自己的使命：它不只是仙境的居民，更是整个人类世界的水平衡守护者。'},
+  {id:8,th:70,title:'沙漠绿洲',text:'在最干涸的沙漠，水灵宝用一滴眼泪创造出一片绿洲，引来驼铃与飞鸟。那是在一个炎热的午后，水灵宝感应到了沙漠深处传来的渴意——是一队迷路的旅人。水灵宝努力凝聚出一滴饱含灵力的水珠，投向了沙漠。瞬间，沙丘之间涌出了清泉，棕榈树拔地而起，旅人们欢呼着围了上来。'},
+  {id:9,th:90,title:'冰封王国',text:'在极寒之地，水灵宝结识了冰精灵，它们一起建造了晶莹剔透的冰城堡。冰精灵是一种神奇的生物，它们能把水蒸气直接冻成任何形状。水灵宝和冰精灵们一起，用整整一个冬天的时间，建造了一座巨大的冰雕宫殿。宫殿完工的那天，极光正好掠过天际，整座宫殿都在极光下闪耀着七彩的光芒。'},
+  {id:10,th:120,title:'万物共生',text:'水灵宝回到泉眼，发现自己已连接了整个世界的水源，成为生命循环的守护者。它不再是那个懵懂的小水母了——现在的它，能听见每一滴水珠里的故事。它知道了自己存在的意义：提醒每一个人类，喝水不只是为了解渴，更是为了与这整个世界的水之循环建立连接。每一个好好喝水的人，都是水灵宝的朋友。'}
+];
+
+// ====== Variables ======
+var badgePage=0,collectionPage=0,skinPage=0;
+var timers=[];
+var audioCtx=null,audioUnlocked=false,soundOn=true,soundVol=0.5;
+
+// ====== App Functions ======
+function pickAv(type,el){
+  if(!el)return;
+  var container=el.parentNode;
+  if(!container)return;
+  var spans=container.querySelectorAll('span');
+  for(var i=0;i<spans.length;i++)spans[i].classList.remove('selected');
+  el.classList.add('selected');
+  var a=el.getAttribute('data-a');
+  if(type==='login')la=a;
+  else ra=a;
+  var logo=document.querySelector('.login-logo');
+  if(logo)logo.textContent=a;
+}
+
+function uploadAvatar(type){
+  var inp=document.createElement("input"); inp.type="file"; inp.accept="image/*"; inp.style.display="none";
+  document.body.appendChild(inp);
+  inp.onchange=function(){
+    var file=inp.files[0]; if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      var img=new Image();
+      img.onload=function(){
+        var canvas=document.createElement("canvas"), size=Math.min(img.width,img.height);
+        var sx=(img.width-size)/2, sy=(img.height-size)/2, maxW=200;
+        var scale=Math.min(maxW/size,1);
+        canvas.width=size*scale; canvas.height=size*scale;
+        var ctx=canvas.getContext("2d");
+        ctx.drawImage(img,sx,sy,size,size,0,0,size*scale,size*scale);
+        var b64=canvas.toDataURL("image/jpeg",0.8);
+        if(type==="login"){ la=b64; document.querySelectorAll("#avPick span").forEach(function(s){s.classList.remove("selected");}); }
+        else { ra=b64; document.querySelectorAll("#regAvPick span").forEach(function(s){s.classList.remove("selected");}); }
+        var logo=document.querySelector('.login-logo');
+        if(logo)logo.innerHTML='<img src="'+b64+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover;">';
+        toast("📷头像已选择");
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+    document.body.removeChild(inp);
+  };
+  inp.click();
+}
+
+function applyCupSkin(){
+  var skinId=S.equipped&&S.equipped.cupSkin||"";
+  var skin=CUP_SKINS.find(function(s){return s.id===skinId;});
+  var rc=$("rippleCircle"), cb=document.querySelector(".cup-base");
+  var ff=$("wFill"), svgEl=$("creatureSvg"), cg=$("cupGlow");
+  var co=document.querySelector(".cup-outer");
+  if(!rc)return;
+
+  if(skin){
+    var rawBg=skin.bgColor, bc=skin.borderColor, sh=skin.shape, r=skin.rarity||"common";
+    var sw=skin.width||"180", sh2=skin.height||"200";
+    var bg=rawBg;
+    if(rawBg&&rawBg.charAt(0)==="#"){
+      bg="linear-gradient(155deg, rgba(255,255,255,0.55) 0%, "+rawBg+" 35%, "+rawBg+" 100%)";
+    }
+    // 外层容器 - 改变杯子的宽高（这才是换形状的关键）
+    if(co){ co.style.width=sw+"px"; co.style.height=sh2+"px"; }
+    // glow 容器 - 外发光和形状
+    if(cg){ cg.style.boxShadow="0 6px 28px "+bc+"55"; cg.style.borderRadius=sh; }
+    // 杯身
+    rc.style.background=bg;
+    rc.style.borderColor=bc;
+    rc.style.borderRadius=sh;
+    rc.style.borderWidth=r==="legendary"||r==="limited"?"4px":"3px";
+    rc.style.borderStyle="solid";
+    rc.style.boxShadow="inset 0 5px 20px rgba(255,255,255,0.28), inset 0 -3px 10px rgba(0,0,0,0.06)";
+    // 杯底
+    if(cb){
+      cb.style.background="linear-gradient(135deg, "+bc+"aa, "+bc+"55)";
+      cb.style.boxShadow="0 3px 12px "+bc+"33";
+      cb.style.borderRadius=r==="legendary"||r==="limited"?"0 0 14px 14px":"0 0 12px 12px";
+    }
+    // 水面
+    if(ff){
+      ff.style.background="linear-gradient(180deg, "+bc+"33 0%, "+bc+"77 35%, "+bc+"bb 95%)";
+    }
+    // 传说/限定款
+    if(svgEl&&(r==="legendary"||r==="limited")){
+      svgEl.style.filter="drop-shadow(0 0 8px "+bc+"88)";
+    } else if(svgEl){
+      svgEl.style.filter="none";
+    }
+  } else {
+    // 默认蓝色水杯 - 恢复默认宽高
+    if(co){ co.style.width="180px"; co.style.height="200px"; }
+    if(cg){ cg.style.boxShadow="0 8px 40px rgba(79,195,247,0.15)"; cg.style.borderRadius="24px 24px 40px 40px"; }
+    rc.style.background="linear-gradient(155deg, rgba(255,255,255,0.45) 0%, rgba(227,242,253,0.5) 35%, rgba(227,242,253,0.45) 100%)";
+    rc.style.borderColor="rgba(79,195,247,0.28)";
+    rc.style.borderRadius="24px 24px 40px 40px";
+    rc.style.borderWidth="3px";
+    rc.style.borderStyle="solid";
+    rc.style.boxShadow="inset 0 4px 30px rgba(79,195,247,0.08)";
+    if(cb){ cb.style.background="linear-gradient(135deg, rgba(79,195,247,0.35), rgba(3,155,229,0.45))"; cb.style.boxShadow="0 4px 14px rgba(0,0,0,0.12)"; cb.style.borderRadius="0 0 12px 12px"; }
+    if(ff){ ff.style.background="linear-gradient(180deg,rgba(129,212,250,0.65) 0%,rgba(3,155,229,0.8) 40%,rgba(1,87,155,0.9) 100%)"; }
+    if(svgEl){ svgEl.style.filter="none"; }
+  }
+}
+
+function renderAll(){
+  var el;
+  el=$("pMl"); if(el)el.textContent=S.todayTotal;
+  el=$("pGoal"); if(el)el.textContent=S.dailyGoal;
+  el=$("streakN"); if(el)el.textContent=S.streak||0;
+  var mfs=0;
+  if(S.friendStreaks) Object.values(S.friendStreaks).forEach(function(s){ if(s>mfs)mfs=s; });
+  el=$("fstreakN"); if(el)el.textContent=mfs;
+  el=$("btnAmt"); if(el)el.textContent="+"+S.selAmt+"ml";
+  var fillPct=Math.min(S.todayTotal/(S.dailyGoal*1.5),1);
+  el=$("wFill"); if(el)el.style.height=Math.round(fillPct*100)+"%";
+  var cr=$("creature"); if(cr){cr.className="creature";
+  if(S.todayTotal>=S.dailyGoal*0.8)cr.classList.add("happy");
+  else if(S.todayTotal>=S.dailyGoal*0.3)cr.classList.add("normal");
+  else cr.classList.add("sad");}
+  var faceEl=$("creatureFace");
+  if(faceEl){ var pct=Math.min(S.todayTotal/(S.dailyGoal*1.5),1);
+    var hf="<ellipse cx=\"32\" cy=\"26\" rx=\"5\" ry=\"6\" fill=\"#37474F\"/><circle cx=\"34\" cy=\"23.5\" r=\"2.2\" fill=\"#FFFFFF\"/><circle cx=\"32.5\" cy=\"28\" r=\"1\" fill=\"#FFFFFF\" opacity=\"0.5\"/><ellipse cx=\"48\" cy=\"26\" rx=\"5\" ry=\"6\" fill=\"#37474F\"/><circle cx=\"50\" cy=\"23.5\" r=\"2.2\" fill=\"#FFFFFF\"/><circle cx=\"48.5\" cy=\"28\" r=\"1\" fill=\"#FFFFFF\" opacity=\"0.5\"/><ellipse cx=\"24\" cy=\"33\" rx=\"7\" ry=\"4\" fill=\"#FFAB91\" opacity=\"0.5\"/><ellipse cx=\"56\" cy=\"33\" rx=\"7\" ry=\"4\" fill=\"#FFAB91\" opacity=\"0.5\"/><path d=\"M37 33 Q40 37 43 33\" stroke=\"#37474F\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\"/>";
+    var tf="<ellipse cx=\"32\" cy=\"26\" rx=\"5\" ry=\"6\" fill=\"#37474F\"/><circle cx=\"34\" cy=\"23.5\" r=\"2.2\" fill=\"#FFFFFF\"/><circle cx=\"32.5\" cy=\"28\" r=\"1\" fill=\"#FFFFFF\" opacity=\"0.5\"/><ellipse cx=\"48\" cy=\"26\" rx=\"5\" ry=\"6\" fill=\"#37474F\"/><circle cx=\"50\" cy=\"23.5\" r=\"2.2\" fill=\"#FFFFFF\"/><circle cx=\"48.5\" cy=\"28\" r=\"1\" fill=\"#FFFFFF\" opacity=\"0.5\"/><ellipse cx=\"24\" cy=\"33\" rx=\"7\" ry=\"4\" fill=\"#FFAB91\" opacity=\"0.5\"/><ellipse cx=\"56\" cy=\"33\" rx=\"7\" ry=\"4\" fill=\"#FFAB91\" opacity=\"0.5\"/><path d=\"M37 35 Q40 31 43 35\" stroke=\"#37474F\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\"/>";
+    var sf="<ellipse cx=\"32\" cy=\"26\" rx=\"5\" ry=\"6\" fill=\"#37474F\"/><circle cx=\"34\" cy=\"23.5\" r=\"2.2\" fill=\"#FFFFFF\"/><circle cx=\"32.5\" cy=\"28\" r=\"1\" fill=\"#FFFFFF\" opacity=\"0.5\"/><ellipse cx=\"48\" cy=\"26\" rx=\"5\" ry=\"6\" fill=\"#37474F\"/><circle cx=\"50\" cy=\"23.5\" r=\"2.2\" fill=\"#FFFFFF\"/><circle cx=\"48.5\" cy=\"28\" r=\"1\" fill=\"#FFFFFF\" opacity=\"0.5\"/><ellipse cx=\"24\" cy=\"33\" rx=\"7\" ry=\"4\" fill=\"#FFAB91\" opacity=\"0.5\"/><ellipse cx=\"56\" cy=\"33\" rx=\"7\" ry=\"4\" fill=\"#FFAB91\" opacity=\"0.5\"/><path d=\"M37 33 Q40 35 43 33\" stroke=\"#37474F\" stroke-width=\"1.5\" fill=\"none\" stroke-linecap=\"round\"/>";
+    if(pct<0.3)faceEl.innerHTML=tf; else if(pct>=0.8)faceEl.innerHTML=hf; else faceEl.innerHTML=sf;
+  }
+  applyCupSkin();
+}
+
+function updateFBadge(){ var bf=$("btnFriends"); if(!bf)return; if(U&&U.friendReqs&&U.friendReqs.length>0)bf.classList.add("has-notif"); else bf.classList.remove("has-notif"); }
+
+function recordWater(amt,drink){
+  var rates={water:1,coffee:0.9,milk:1.5,sports:1,juice:1,custom:1};
+  var eff=Math.round(amt*(rates[drink||S.selDrink]||1));
+  var dn=drink==="custom"?(S.customDrinkName||"自定义饮品"):null;
+  var log={id:Date.now(),date:S.today,ts:Date.now(),amt:amt,eff:eff,drink:drink||S.selDrink,drinkName:dn};
+  var prevTotal=S.todayTotal, prevStreak=S.streak||0;
+  S.todayLogs.push(log); S.todayTotal+=eff; S.totalLife+=amt; S.drops+=Math.ceil(amt/100);
+  playSip();
+  var wasBelow=prevTotal<S.dailyGoal;
+  if(wasBelow&&S.todayTotal>=S.dailyGoal){
+    playSuccess(); showFireworks(); speak("🎉达标啦！"); hearts(6);
+    S.streak=prevStreak+1; updateFStreaks();
+    if(!S.collectedSkins)S.collectedSkins=[]; if(!S.skinRewardDate)S.skinRewardDate='';
+    if(S.skinRewardDate!==S.today&&S.collectedSkins.length<CUP_SKINS.length){
+      S.skinRewardDate=S.today;
+      var avail=CUP_SKINS.filter(function(s){return S.collectedSkins.indexOf(s.id)===-1;});
+      if(avail.length>0){
+        var skin=avail[Math.floor(Math.random()*avail.length)];
+        S.collectedSkins.push(skin.id);
+        setTimeout(function(){showSkinRewardPopup(skin);},600);
+        speak("🏺获得新皮肤！");
+      }
+    }
+  }
+  checkAchievements();
+  if(U){ U.wd=S; save(); } renderAll();
+  if(S.todayTotal>=S.dailyGoal)updateFBadge();
+}
+
+function quickRecord(){ openRecModal(); }
+
+function setAmt(a){ S.selAmt=a; renderAll(); }
+
+function customAmt(){ var v=prompt("请输入自定义水量（ml）：",S.selAmt); if(!v)return; var a=parseInt(v); if(isNaN(a)||a<10||a>5000)return toast("请输入10~5000ml之间的数值"); S.selAmt=a; renderAll(); toast("已设为 +"+a+"ml"); }
+
+function checkDay(){ var nd=new Date().toISOString().split("T")[0]; if(nd!==S.today){ if(S.todayTotal<S.dailyGoal&&S.streak>0){ toast("😢昨天未达标，连胜中断"); S.streak=0; } S.today=nd; S.todayTotal=0; S.todayLogs=[]; if(U){ U.wd=S; save(); } renderAll(); } }
+
+function updateFStreaks(){ if(!U||!U.friends)return; if(!S.friendStreaks)S.friendStreaks={}; U.friends.forEach(function(fid){ var f=A[fid]; if(f&&f.wd&&f.wd.todayTotal>=f.wd.dailyGoal)S.friendStreaks[fid]=(S.friendStreaks[fid]||0)+1; }); }
+
+function checkAchievements(){ if(!S.achievements)S.achievements={}; var unlocked=false; BADGES.forEach(function(b){ if(!S.achievements[b.id]&&b.cond()){ S.achievements[b.id]=true; unlocked=true; showAchievementPopup(b.emoji,b.name); } }); if(unlocked)playUnlock(); if(U)save(); }
+
+function showAchievementPopup(emoji,name){ var p=document.createElement("div"); p.className="achievement-popup"; p.innerHTML="<div style=\"font-size:56px;\">"+emoji+"</div><div style=\"font-size:20px;font-weight:800;\">🏆 "+name+"</div>"; document.body.appendChild(p); setTimeout(function(){p.remove();},2000); }
+
+function showSkinRewardPopup(skin){
+  var rc={common:"#78909C",rare:"#4FC3F7",epic:"#AB47BC",legendary:"#FFB300",limited:"#E53935"};
+  var rn={common:"基础款",rare:"稀有款 ⭐",epic:"史诗款 🌟",legendary:"传说款 👑",limited:"限定款 🎪"};
+  var p=document.createElement("div");
+  p.style.cssText="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);background:#fff;border-radius:24px;padding:32px 40px;z-index:300;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.3);animation:skinRewardPop 0.6s ease forwards;";
+  p.innerHTML="<div style=\"font-size:64px;animation:bounceIn 0.6s 0.2s both;\">"+skin.emoji+"</div><div style=\"font-size:22px;font-weight:800;margin:12px 0;\">"+skin.name+"</div><div style=\"color:"+rc[skin.rarity]+";font-weight:600;\">"+rn[skin.rarity]+"</div><div style=\"font-size:13px;color:#78909C;margin:8px 0;\">"+skin.desc+"</div><button onclick=\"this.parentElement.remove();equipSkin(\'"+skin.id+"\')\" style=\"background:linear-gradient(135deg,#4FC3F7,#039BE5);color:#fff;border:none;border-radius:20px;padding:12px 28px;font-size:15px;font-weight:700;cursor:pointer;margin-top:12px;\">✨ 立即装备</button>";
+  document.body.appendChild(p); setTimeout(function(){ if(p.parentElement)p.remove(); },8000);
+}
+
+function equipSkin(skinId){ if(!S.equipped)S.equipped={}; var eq=S.equipped.cupSkin===skinId; if(eq){ S.equipped.cupSkin=""; if(U){ U.wd=S; save(); } renderAll(); toast("🔄 已卸下皮肤"); } else { S.equipped.cupSkin=skinId; var skin=CUP_SKINS.find(function(s){return s.id===skinId;}); if(U){ U.wd=S; save(); } renderAll(); toast("✅ 已装备："+(skin?skin.name:skinId)); } }
+
+function openSkinCollection(){
+  if(!S.collectedSkins)S.collectedSkins=[];
+  var cs=S.collectedSkins, cc=cs.length, tt=CUP_SKINS.length, ps=9, pt=Math.ceil(tt/ps);
+  window.skinPage=0;
+  openModal("🏺 水杯收藏架","<p style=\"text-align:center;\">已收集 <b>"+cc+"</b> / "+tt+"</p><div style=\"display:flex;justify-content:space-between;margin:8px 0;\" id=\"skinPager\"></div><div style=\"max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;\" id=\"skinGridC\"></div><div style=\"margin-top:12px;font-size:11px;color:var(--tl);text-align:center;\">💡 每日达标可获得新水杯皮肤 | 连续达标解锁稀有款</div>");
+  window.renderSkinPage=function(){
+    var pe=$("skinPager");
+    if(pe)pe.innerHTML="<button class=\"btn-secondary\" style=\"width:auto;padding:4px 12px;\" onclick=\"window.skinPage=Math.max(0,window.skinPage-1);window.renderSkinPage()\" "+(window.skinPage===0?"disabled":"")+">◀</button><span>"+(window.skinPage+1)+"/"+pt+"</span><button class=\"btn-secondary\" style=\"width:auto;padding:4px 12px;\" onclick=\"window.skinPage=Math.min("+(pt-1)+",window.skinPage+1);window.renderSkinPage()\" "+(window.skinPage===pt-1?"disabled":"")+">▶</button>";
+    var start=window.skinPage*ps;
+    var items=CUP_SKINS.slice(start,start+ps).map(function(s){
+      var owned=cs.includes(s.id), eq=S.equipped&&S.equipped.cupSkin===s.id;
+      var clk=owned?"onclick=\"equipSkin(\'"+s.id+"\')\"":"", cls="skin-card"+(eq?" equipped":"")+(owned?"":" locked");
+      var emo=owned?s.emoji:"🔒", status=owned?(eq?"✅已装备 · 点击卸下":"点击装备"):"未解锁";
+      return "<div "+clk+" class=\""+cls+"\"><div style=\"font-size:40px;\">"+emo+"</div><div style=\"font-weight:700;font-size:12px;\">"+s.name+"</div><div style=\"font-size:10px;color:var(--tl);\">"+status+"</div></div>";
+    }).join("");
+    var ge=$("skinGridC"); if(ge)ge.innerHTML="<div class=\"skin-grid\">"+items+"</div>";
+  };
+  window.renderSkinPage();
+}
+
+function openModal(title,html){ var mc=$("modalC"); if(!mc)return; mc.innerHTML="<div class=\"modal-overlay\" onclick=\"closeM(event)\"><div class=\"modal-sheet\" style=\"max-height:70vh; display:flex; flex-direction:column;\" onclick=\"event.stopPropagation()\"><div style=\"text-align:right;\"><button onclick=\"closeM()\" style=\"background:none;border:none;font-size:20px;\">✕</button></div><div class=\"modal-title\">"+title+"</div><div style=\"flex:1;overflow-y:auto;padding-right:4px;\">"+html+"</div></div></div>"; }
+
+function closeM(e){ if(e&&e.target&&e.target!==document.querySelector(".modal-overlay"))return; var mc=$("modalC"); if(mc)mc.innerHTML=""; }
+
+function selectDrink(id){ S.selDrink=id; document.querySelectorAll(".drink-btn").forEach(function(b){ b.style.border=b.dataset.drink===id?"2px solid var(--p)":"2px solid #E0E0E0"; }); var base=S._baseAmtRec||S.selAmt||2000; var rates={water:1,coffee:0.9,milk:1.5,sports:1,juice:1,custom:1}; var rate=rates[S.selDrink]||1; var eff=Math.round(base*rate); var cEl=$("cAmt"); if(cEl)cEl.value=eff; if(typeof updateEffAmt==="function")updateEffAmt(); }
+
+function openRecModal(){
+  var dts=[{id:"water",emoji:"💧",name:"白水",rate:1},{id:"coffee",emoji:"☕",name:"咖啡/茶",rate:0.9},{id:"milk",emoji:"🥛",name:"牛奶",rate:1.5},{id:"sports",emoji:"🏃",name:"运动饮料",rate:1},{id:"juice",emoji:"🧃",name:"果汁",rate:1}];
+  var dh=dts.map(function(d){
+    var sel=S.selDrink===d.id, b=sel?"2px solid var(--p)":"2px solid #E0E0E0";
+    return "<button class=\"shop-item drink-btn\" data-drink=\""+d.id+"\" style=\"border:"+b+"\" onclick=\"selectDrink(\'"+d.id+"\')\"><span style=\"font-size:24px;\">"+d.emoji+"</span><br>"+d.name+"<br><small style=\"color:"+(d.rate>=1?"#81C784":"#FF8A65")+";font-weight:600;\">"+d.rate.toFixed(1)+"x 补水</small></button>";
+  }).join("");
+  var selDrink=dts.find(function(d){return d.id===S.selDrink;})||dts[0];
+  S._baseAmtRec=S.selAmt; var effAmt=Math.round(S.selAmt*selDrink.rate);
+  var isCustom=S.selDrink==="custom";
+  var cName=S.selDrink==="custom"?S.customDrinkName||"":"";
+  var customCell="<div class=\"shop-item drink-btn\" data-drink=\"custom\" style=\"border:"+(isCustom?"2px solid var(--p)":"2px solid #E0E0E0")+";display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:84px;\" onclick=\"selectDrink(\'custom\');var inp=$(\'cDrinkName\');if(inp)inp.focus();\"><span style=\"font-size:24px;\">🎨</span><input class=\"login-input\" id=\"cDrinkName\" placeholder=\"自定义名称\" style=\"width:85%;margin:0;font-size:10px;padding:3px 5px;text-align:center;border-radius:8px;\" value=\""+cName+"\" onclick=\"event.stopPropagation();selectDrink(\'custom\');\"><small style=\"color:"+(isCustom?"#81C784":"#78909C")+";font-weight:600;\">1.0x 补水</small></div>";
+  var modalBody="<div style=\"max-height:280px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;\"><div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:6px;\">"+dh+customCell+"</div></div><div id=\"effPreview\" style=\"margin:10px 0;padding:10px;background:#E3F2FD;border-radius:12px;text-align:center;\"><span style=\"font-size:13px;color:#78909C;\">预估有效补水：</span><b style=\"font-size:20px;color:#039BE5;\" id=\"recEffAmt\">"+effAmt+"ml</b><br><small style=\"color:#78909C;\" id=\"effRateText\">"+selDrink.name+" × "+selDrink.rate.toFixed(1)+"x = "+effAmt+"ml</small></div><input type=\"number\" class=\"login-input\" id=\"cAmt\" value=\""+effAmt+"\" min=\"10\" max=\"5000\" oninput=\"S._baseAmtRec=parseInt(this.value)||S._baseAmtRec;updateEffAmt()\"><button class=\"btn-record\" style=\"width:100%\" onclick=\"submitRec()\">确认 +<span id=\"recAmtLabel\">"+effAmt+"</span>ml</button>";
+  openModal("💧 记录喝水", modalBody);
+  setTimeout(function(){ if(typeof updateEffAmt==="function") updateEffAmt(); }, 50);
+}
+
+function submitRec(){ var amt=parseInt($("cAmt").value)||S.selAmt; var cd=$("cDrinkName"); var cdv=cd?cd.value.trim():""; if(cdv){ S.customDrinkName=cdv; S.selDrink="custom"; } else if(S.selDrink==="custom"){ S.selDrink="water"; } try { recordWater(amt,S.selDrink); } catch(e){} closeM(); }
+
+function buildHistoryRows(){
+  var logs=[].concat(S.todayLogs).reverse();
+  var dns={water:"💧白水",coffee:"☕咖啡/茶",milk:"🥛牛奶",sports:"🏃运动饮料",juice:"🧃果汁",custom:"🎨自定义"};
+  if(!logs.length)return "<p style=\"text-align:center;padding:20px;color:#999;\">☁️ 今天还没记录喝水哦～</p>";
+  return logs.map(function(l){
+    var dn=l.drinkName||dns[l.drink]||l.drink, lid=String(l.id);
+    return "<div style=\"display:flex;align-items:center;justify-content:space-between;padding:10px;background:#FAFAFA;border-radius:10px;margin:4px 0;gap:6px;\"><span style=\"font-size:12px;min-width:44px;\">"+new Date(l.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+"</span><div style=\"text-align:center;flex:1;\"><b>+"+l.amt+"ml</b><small style=\"display:block;color:#78909C;font-size:11px;\">有效 "+(l.eff||l.amt)+"ml</small></div><span style=\"font-size:14px;min-width:24px;\">"+dn+"</span><button class=\"del-btn\" onclick=\"event.stopPropagation();deleteLogById(\'"+lid+"\',this)\" style=\"background:none;border:none;cursor:pointer;font-size:16px;padding:4px 8px;border-radius:8px;\" onmouseenter=\"this.style.background=\'#FFEBEE\'\" onmouseleave=\"this.style.background=\'transparent\'\">🗑️</button></div>";
+  }).join("");
+}
+
+function openHistory(){
+  var listEl=$("historyList");
+  if(listEl){
+    listEl.innerHTML=buildHistoryRows();
+    var totalEl=$("historyTotal"); if(totalEl)totalEl.innerHTML="已喝 <b style=\"color:#039BE5;\">"+S.todayTotal+"</b> / "+S.dailyGoal+"ml";
+    return;
+  }
+  openModal("📋今日记录","<div id=\"historyTotal\" style=\"text-align:center;margin-bottom:8px;\">已喝 <b style=\"color:#039BE5;\">"+S.todayTotal+"</b> / "+S.dailyGoal+"ml</div><div id=\"historyList\">"+buildHistoryRows()+"</div>");
+}
+
+function deleteLogById(id,btnEl){
+  var sid=String(id);
+  var log=S.todayLogs.find(function(l){return String(l.id)===sid;});
+  if(!log)return;
+  S.todayTotal-=(log.eff||log.amt); S.totalLife-=log.amt; S.drops=Math.max(0,S.drops-Math.ceil(log.amt/100));
+  S.todayLogs=S.todayLogs.filter(function(l){return String(l.id)!==sid;});
+  try { if(U){ U.wd=S; save(); } } catch(e){}
+  var row=btnEl.parentNode; if(row)row.remove();
+  var tEl=$("historyTotal"); if(tEl)tEl.innerHTML="已喝 <b style=\"color:#039BE5;\">"+S.todayTotal+"</b> / "+S.dailyGoal+"ml";
+  var lEl=$("historyList"); if(lEl&&!lEl.querySelector(".del-btn"))lEl.innerHTML="<p style=\"text-align:center;padding:20px;color:#999;\">☁️ 今天还没记录喝水哦～</p>";
+  try { var pMl=$("pMl"); if(pMl)pMl.textContent=S.todayTotal; var wFill=$("wFill"); if(wFill)wFill.style.height=Math.round(Math.min(S.todayTotal/(S.dailyGoal*1.5),1)*100)+"%"; } catch(e){}
+  toast("已删除 🗑️");
+}
+
+function openBadges(){
+  var unlocked=Object.values(S.achievements).filter(Boolean).length, total=Math.ceil(BADGES.length/9);
+  badgePage=0;
+  openModal("🏆徽章","<p>已解锁 "+unlocked+"/"+BADGES.length+"</p><div style=\"display:flex;justify-content:space-between;margin:8px 0;\" id=\"badgePager\"></div><div style=\"max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;\" id=\"badgeGrid\"></div>");
+  window.renderBadges=function(){
+    var t=Math.ceil(BADGES.length/9);
+    var pe=$("badgePager"); if(pe)pe.innerHTML="<button class=\"btn-secondary\" style=\"width:auto;padding:4px 12px;\" onclick=\"badgePage=Math.max(0,badgePage-1);renderBadges()\" "+(badgePage===0?"disabled":"")+">◀</button><span>"+(badgePage+1)+"/"+t+"</span><button class=\"btn-secondary\" style=\"width:auto;padding:4px 12px;\" onclick=\"badgePage=Math.min("+(t-1)+",badgePage+1);renderBadges()\" "+(badgePage===t-1?"disabled":"")+">▶</button>";
+    var items=BADGES.slice(badgePage*9,badgePage*9+9).map(function(b){ var u=S.achievements[b.id]; return "<div class=\"badge-card "+(u?"unlocked":"locked")+"\"><span style=\"font-size:28px;\">"+b.emoji+"</span><div style=\"font-weight:600;\">"+b.name+"</div><small>"+b.desc+"</small></div>"; }).join("");
+    var ge=$("badgeGrid"); if(ge)ge.innerHTML="<div class=\"badge-grid\">"+items+"</div>";
+  };
+  window.renderBadges();
+}
+
+function openCollection(){
+  var tl=S.totalLife/1000, total=Math.ceil(ANIMALS.length/10);
+  collectionPage=0;
+  openModal("📖动物图鉴","<p>累计 <b>"+tl.toFixed(1)+"</b> 升</p><div style=\"display:flex;justify-content:space-between;margin:8px 0;\" id=\"collPager\"></div><div style=\"max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;\" id=\"collGrid\"></div>");
+  window.renderCollection=function(){
+    var t=Math.ceil(ANIMALS.length/10);
+    var pe=$("collPager"); if(pe)pe.innerHTML="<button class=\"btn-secondary\" style=\"width:auto;padding:4px 12px;\" onclick=\"collectionPage=Math.max(0,collectionPage-1);renderCollection()\" "+(collectionPage===0?"disabled":"")+">◀</button><span>"+(collectionPage+1)+"/"+t+"</span><button class=\"btn-secondary\" style=\"width:auto;padding:4px 12px;\" onclick=\"collectionPage=Math.min("+(t-1)+",collectionPage+1);renderCollection()\" "+(collectionPage===t-1?"disabled":"")+">▶</button>";
+    var items=ANIMALS.slice(collectionPage*10,(collectionPage+1)*10).map(function(c){ var u=tl>=c.th; return "<div style=\"padding:10px;background:"+(u?"#E8F5E9":"#FAFAFA")+";border-radius:12px;text-align:center;"+(u?"":"opacity:0.5")+"\"><span style=\"font-size:30px;\">"+c.emoji+"</span><div style=\"font-weight:700;\">"+c.name+"</div>"+(u?"<small>"+c.fact+"</small>":"<small>需"+c.th.toFixed(2)+"升</small>")+"</div>"; }).join("");
+    var ge=$("collGrid"); if(ge)ge.innerHTML="<div style=\"display:grid;grid-template-columns:repeat(2,1fr);gap:8px;\">"+items+"</div>";
+  };
+  window.renderCollection();
+}
+
+function openStoryReader(id){ var s=STORIES.find(function(x){return x.id===id;}); if(!s)return; $("modalC").innerHTML="<div class=\"modal-overlay\" onclick=\"closeM(event)\"><div class=\"modal-sheet\" onclick=\"event.stopPropagation()\" style=\"max-width:480px;\"><div style=\"text-align:right;\"><button onclick=\"openStory()\" style=\"background:none;border:none;font-size:20px;padding:4px 8px;\">←</button><button onclick=\"closeM()\" style=\"background:none;border:none;font-size:20px;\">✕</button></div><div style=\"text-align:center;padding:12px 0;\"><span style=\"font-size:42px;\">"+(s.emoji||"📜")+"</span><h2 style=\"margin:4px 0;\">"+s.title+"</h2></div><div style=\"flex:1;overflow-y:auto;line-height:1.9;padding:12px 8px;font-size:14px;\" id=\"storyBody\">"+s.text+"</div><div style=\"text-align:center;padding:12px;\"><button onclick=\"closeM()\" style=\"background:linear-gradient(135deg,#4FC3F7,#039BE5);color:#fff;border:none;border-radius:20px;padding:10px 28px;font-size:15px;font-weight:700;cursor:pointer;\">关闭</button></div></div></div>"; }
+
+function openStory(){ var tl=S.totalLife/1000; var frags=STORIES.map(function(s){ var u=tl>=s.th; return "<div "+(u?"onclick=\"openStoryReader("+s.id+")\"":"")+" style=\"padding:12px;background:"+(u?"#FFF8E1":"#FAFAFA")+";border-radius:12px;margin:8px 0;cursor:"+(u?"pointer":"default")+";"+(u?"":"opacity:0.5")+"\"><b>"+(s.emoji||"📜")+" "+s.title+"</b>"+(u?"<p style=\"font-size:12px;color:#666;margin-top:4px;\">点击阅读故事</p>":"<small>需"+s.th+"升解锁</small>")+"</div>"; }).join(""); openModal("📜故事",frags); }
+
+function openFriends(){ if(!U)return; var frs=U.friends||[], reqs=U.friendReqs||[]; var fh=frs.map(function(fid){ var f=A[fid]; if(!f)return""; var fs=f.wd||{}, pct=Math.min((fs.todayTotal||0)/(fs.dailyGoal||2000),1), st=pct<0.3?"low":"ok"; var fsk=S.friendStreaks&&S.friendStreaks[fid]||0; return "<div style=\"display:flex;align-items:center;gap:8px;padding:8px;background:#FAFAFA;border-radius:12px;margin:4px 0;\"><span>"+(f.avatar||"🫧")+"</span><div style=\"flex:1;\"><b>"+f.nickname+"</b> "+(fsk>0?"🤝"+fsk+"天":"")+"</div>"+(st==="low"?"<button class=\"btn-record\" style=\"padding:6px 12px;font-size:12px;\" onclick=\"waterFriend(\'"+fid+"\')\">💧浇</button>":"")+"</div>"; }).join(""); var rh=reqs.map(function(r){ return "<div style=\"display:flex;align-items:center;gap:8px;padding:8px;\">"+(r.avatar||"🫧")+" "+r.nickname+" <button onclick=\"acceptReq(\'"+r.id+"\')\">✅</button><button onclick=\"rejectReq(\'"+r.id+"\')\">❌</button></div>"; }).join(""); openModal("👥好友","<input class=\"login-input\" id=\"fSearch\" placeholder=\"搜索昵称\"><button class=\"btn-record\" style=\"width:100%;margin:6px 0;\" onclick=\"searchFriend()\">🔍搜索</button><div id=\"searchR\"></div>"+(rh?"<h4>📩请求</h4>"+rh:"")+"<h4>好友</h4>"+(fh||"<p>暂无好友</p>")); }
+
+function searchFriend(){ var el=$("fSearch"); if(!el)return; var q=el.value.trim(); if(!q)return; if(!U)return; if(q===U.nickname){var sr=$("searchR");if(sr)sr.innerHTML="不能添加自己";return;} var f=Object.values(A).find(function(u){return u.nickname===q;}); if(!f){var sr=$("searchR");if(sr)sr.innerHTML="未找到";return;} if(U.friends&&U.friends.includes(f.id)){var sr=$("searchR");if(sr)sr.innerHTML="已是好友";return;} var sr=$("searchR");if(sr)sr.innerHTML="<div>"+(f.avatar||"🫧")+" "+f.nickname+" <button onclick=\"sendReq(\'"+f.id+"\')\">➕添加</button></div>"; }
+
+function sendReq(tid){ var t=A[tid]; if(!t)return; if(!t.friendReqs)t.friendReqs=[]; if(t.friendReqs.some(function(r){return r.id===U.id;}))return toast("已发送"); t.friendReqs.push({id:U.id,nickname:U.nickname,avatar:U.avatar}); save(); toast("📩请求已发送"); closeM(); openFriends(); }
+
+function acceptReq(rid){ if(!U)return; U.friendReqs=U.friendReqs.filter(function(r){return r.id!==rid;}); if(!U.friends)U.friends=[]; U.friends.push(rid); var r=A[rid]; if(r){ if(!r.friends)r.friends=[]; if(!r.friends.includes(U.id))r.friends.push(U.id); } S.friendStreaks=S.friendStreaks||{}; S.friendStreaks[rid]=0; save(); toast("🤝成为好友"); closeM(); openFriends(); }
+
+function rejectReq(rid){ if(!U)return; U.friendReqs=U.friendReqs.filter(function(r){return r.id!==rid;}); save(); closeM(); openFriends(); }
+
+function waterFriend(fid){ if(S.drops<1)return toast("水滴不足"); S.drops--; var f=A[fid]; if(f&&f.wd)f.wd.todayTotal=Math.min((f.wd.todayTotal||0)+100,f.wd.dailyGoal||2000); S.friendStreaks[fid]=(S.friendStreaks[fid]||0)+1; save(); toast("💧浇灌成功"); closeM(); openFriends(); }
+
+function updateRemTags(){ var el=$("remTags"); if(!el)return; var tags=(S.settings.remTimes||[]).map(function(t){ return "<span style=\"display:inline-block;padding:4px 10px;background:#E3F2FD;border-radius:12px;margin:3px;cursor:pointer;\" onclick=\"removeRT(\'"+t+"\')\">"+t+" ✕</span>"; }).join(""); el.innerHTML=tags; }
+
+function openSettings(){
+  var tags=(S.settings.remTimes||[]).map(function(t){ return "<span style=\"display:inline-block;padding:4px 10px;background:#E3F2FD;border-radius:12px;margin:3px;cursor:pointer;\" onclick=\"removeRT(\'"+t+"\')\">"+t+" ✕</span>"; }).join("");
+  var remOn=S.settings.reminderOn!==false;
+  openModal("⚙️设置","<div style=\"background:#F5F7FA;padding:14px;border-radius:14px;margin:8px 0;box-shadow:0 1px 3px rgba(0,0,0,0.05);\"><div style=\"font-weight:700;font-size:15px;margin-bottom:10px;color:#37474F;\">🔔 提醒设置</div><label style=\"display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer;font-size:14px;\"><input type=\"checkbox\" id=\"remToggle\" "+(remOn?"checked":"")+" onchange=\"S.settings.reminderOn=this.checked;save();setupReminders();\">⏰ 开启提醒</label><div style=\"margin-top:12px;\"><div style=\"font-weight:600;font-size:13px;color:#546E7A;margin-bottom:6px;\">🕐 提醒时间</div><div style=\"display:flex;gap:8px;margin-bottom:8px;\"><input class=\"login-input\" id=\"newRT\" type=\"time\" style=\"flex:1;\"><button class=\"btn-record\" style=\"font-size:13px;padding:8px 14px;\" onclick=\"addRT()\">＋添加</button></div><div style=\"display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;\"><button class=\"btn-secondary\" style=\"font-size:13px;padding:6px 20px;border-radius:8px;min-width:100px;white-space:nowrap;\" onclick=\"quickRemind(30)\">每30分钟</button><button class=\"btn-secondary\" style=\"font-size:13px;padding:6px 20px;border-radius:8px;min-width:100px;white-space:nowrap;\" onclick=\"quickRemind(60)\">每小时</button></div><div id=\"remTags\" style=\"margin-top:8px;\">"+tags+"</div></div></div><div style=\"background:#F5F7FA;padding:14px;border-radius:14px;margin:8px 0;box-shadow:0 1px 3px rgba(0,0,0,0.05);\"><div style=\"font-weight:700;font-size:15px;margin-bottom:10px;color:#37474F;\">🎯 每日目标</div><input class=\"login-input\" id=\"sGoal\" type=\"number\" value=\""+S.dailyGoal+"\" min=\"500\" max=\"5000\"><button class=\"btn-record\" style=\"width:100%;\" onclick=\"saveS()\">💾 保存</button></div>");
+}
+
+function quickRemind(min){ var times=[]; for(var h=7;h<22;h++)for(var m=0;m<60;m+=min)times.push(String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")); S.settings.remTimes=times.slice(0,20); setupReminders(); toast("已设置每"+min+"分钟提醒"); updateRemTags(); }
+
+function addRT(){ var el=$("newRT"); if(!el)return; var v=el.value; if(!v)return; if(!S.settings.remTimes.includes(v)){ S.settings.remTimes.push(v); S.settings.remTimes.sort(); setupReminders(); updateRemTags(); } }
+
+function removeRT(t){ S.settings.remTimes=S.settings.remTimes.filter(function(x){return x!==t;}); setupReminders(); updateRemTags(); }
+
+function saveS(){ var el=$("sGoal"); var g=el?parseInt(el.value)||2000:2000; S.dailyGoal=g; S.goalSet=true; if(U){ U.wd=S; save(); } setupReminders(); renderAll(); closeM(); toast("✅已保存"); }
+
+function editGoal(){ openModal("🎯修改每日目标","<div style=\"padding:16px 0;text-align:center;\"><input class=\"login-input\" id=\"newGoal\" type=\"number\" value=\""+S.dailyGoal+"\" style=\"font-size:28px;text-align:center;width:130px;display:inline-block;padding:10px;\"><span style=\"font-size:18px;margin-left:4px;color:#666;\">ml</span></div><p style=\"text-align:center;color:#999;font-size:12px;margin:8px 0;\">建议范围：500～5000ml</p><button class=\"btn-record\" style=\"width:100%;\" onclick=\"saveGoal()\">💾保存</button>"); }
+
+function saveGoal(){ var el=$("newGoal"); var g=el?parseInt(el.value)||2000:2000; S.dailyGoal=Math.max(500,Math.min(5000,g)); S.goalSet=true; if(U){ U.wd=S; save(); } renderAll(); closeM(); toast("🎯目标已更新为 "+S.dailyGoal+"ml"); }
+
+function openProfile(){ if(!U)return; var avHtml=U.avatar&&U.avatar.indexOf("data:")===0?"<img src=\""+U.avatar+"\" style=\"width:60px;height:60px;border-radius:50%;object-fit:cover;\">":"<span style=\"font-size:48px;\">"+(U.avatar||"🫧")+"</span>"; openModal("👤资料","<div style=\"text-align:center;\">"+avHtml+"</div><h3>"+U.nickname+"</h3><p>累计"+(S.totalLife/1000).toFixed(1)+"升 | 连胜"+S.streak+"天</p><button class=\"btn-record\" style=\"background:var(--d);width:100%;\" onclick=\"logout()\">退出</button>"); }
+
+function openStreak(){ openModal("🔥连胜","<div style=\"text-align:center;font-size:56px;\">🔥</div><h2>"+(S.streak||0)+"天</h2>"); }
+
+function openFStreak(){ var m=0, bn="暂无"; if(S.friendStreaks)Object.entries(S.friendStreaks).forEach(function(e){ var fid=e[0], s=e[1]; if(s>m){ m=s; var f=A[fid]; if(f)bn=f.nickname; } }); openModal("🤝友情连胜","<div style=\"text-align:center;font-size:56px;\">🤝</div><h2>"+m+"天</h2><p>与<b>"+bn+"</b></p>"); }
+
+function speak(text){ var c=$("speechC"); if(!c)return; var b=document.createElement("div"); b.className="speech-bubble"; b.textContent=text; b.style.left="50%"; b.style.top="-10px"; b.style.transform="translate(-50%,-100%)"; c.appendChild(b); setTimeout(function(){b.remove();},2500); }
+
+function hearts(n){ var rc=$("rippleCircle"); if(!rc)return; for(var i=0;i<n;i++){ var h=document.createElement("div"); h.textContent=["💙","💧","✨"][Math.floor(Math.random()*3)]; h.style.cssText="position:absolute;left:"+(30+Math.random()*40)+"%;top:"+(20+Math.random()*30)+"%;font-size:16px;animation:floatUp 1.5s forwards;z-index:10;pointer-events:none;"; rc.appendChild(h); setTimeout(function(){h.remove();},1500); } }
+
+function showFireworks(){ var rc=$("rippleCircle"); if(!rc)return; for(var i=0;i<20;i++){ var p=document.createElement("div"); p.style.cssText="position:absolute;width:4px;height:4px;background:"+["#FF6B6B","#FFD93D","#6BCB77"][i%3]+";left:50%;top:40%;border-radius:50%;animation:burst 1s forwards;--x:"+Math.cos(i)*40+"px;--y:"+Math.sin(i)*40+"px;z-index:10;pointer-events:none;"; rc.appendChild(p); setTimeout(function(){p.remove();},1000); } }
+
+function updateSoundIcon(){ var el=$("soundIcon"); if(el)el.textContent=soundOn?"🔈":"🔇"; }
+
+function toggleSound(){ soundOn=!soundOn; localStorage.setItem(K+"sound",soundOn); updateSoundIcon(); if(soundOn)toast("🔈音效已开启"); else toast("🔇音效已关闭"); }
+
+function initAudio(){ if(audioCtx)return; try { audioCtx=new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} }
+
+function unlockAudio(){ if(audioUnlocked)return; initAudio(); if(!audioCtx)return; var b=audioCtx.createBuffer(1,1,22050), s=audioCtx.createBufferSource(); s.buffer=b; s.connect(audioCtx.destination); s.start(0); audioUnlocked=true; soundOn=localStorage.getItem(K+"sound")!=="false"; soundVol=parseFloat(localStorage.getItem(K+"vol"))||0.5; updateSoundIcon(); }
+
+function ensureCtx(){ if(!audioCtx||audioCtx.state==="closed")initAudio(); if(!audioCtx)return false; if(audioCtx.state!=="running")audioCtx.resume(); return audioCtx.state==="running"; }
+
+function playTone(freq,duration,type,volMult){ if(!soundOn)return; if(!ensureCtx())return; try { var osc=audioCtx.createOscillator(), gain=audioCtx.createGain(); osc.type=type||"sine"; osc.frequency.value=freq; var v=Math.min(soundVol*volMult,1); gain.gain.setValueAtTime(v,audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+duration); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime+duration); } catch(e){} }
+
+function playTap(){ playTone(660,0.1,"sine",0.25); }
+
+function playSip(){ if(!soundOn)return; if(!ensureCtx())return; try { var osc=audioCtx.createOscillator(), gain=audioCtx.createGain(); osc.type="sine"; osc.frequency.setValueAtTime(400,audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(200,audioCtx.currentTime+0.3); var v=Math.min(soundVol*0.2,1); gain.gain.setValueAtTime(v,audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.35); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(audioCtx.currentTime); osc.stop(audioCtx.currentTime+0.35); setTimeout(function(){ if(!soundOn||!ensureCtx())return; try { var o2=audioCtx.createOscillator(), g2=audioCtx.createGain(); o2.type="sine"; o2.frequency.setValueAtTime(300,audioCtx.currentTime); o2.frequency.exponentialRampToValueAtTime(150,audioCtx.currentTime+0.25); var v2=Math.min(soundVol*0.15,1); g2.gain.setValueAtTime(v2,audioCtx.currentTime); g2.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.3); o2.connect(g2); g2.connect(audioCtx.destination); o2.start(audioCtx.currentTime); o2.stop(audioCtx.currentTime+0.3); } catch(e){} },200); } catch(e){} }
+
+function playSuccess(){ playTone(800,0.12,"sine",0.3); setTimeout(function(){playTone(1000,0.12,"sine",0.3);},120); setTimeout(function(){playTone(1200,0.15,"sine",0.35);},240); }
+
+function playReminder(){ playTone(1000,0.15,"sine",0.22); setTimeout(function(){playTone(800,0.2,"triangle",0.22);},150); }
+
+function playUnlock(){ [1200,1400,1600,1800,2000].forEach(function(f,i){ setTimeout(function(){playTone(f,0.06,"sine",0.15);},i*50); }); }
+
+function setupReminders(){ timers.forEach(function(t){clearTimeout(t);}); timers=[]; if(S.settings.reminderOn===false)return; if(!S.settings.remTimes)return; S.settings.remTimes.forEach(function(ts){ var parts=ts.split(":").map(Number); scheduleR(parts[0],parts[1]); }); }
+
+function scheduleR(h,m){ var now=new Date(), t=new Date(now); t.setHours(h,m,0,0); if(t<=now)t.setDate(t.getDate()+1); var id=setTimeout(function(){ triggerR(h,m); scheduleR(h,m); },t-now); timers.push(id); }
+
+function triggerR(h,m){ if(Math.min(S.todayTotal/S.dailyGoal,1)>=0.8)return; playReminder(); if(Notification.permission==="granted")new Notification("💧水灵宝提醒",{body:"到点喝水啦！("+h+":"+String(m).padStart(2,"0")+")"}); speak("⏰喝水时间到啦！"); }
+
+function reqNotif(){ if(Notification.permission==="default")Notification.requestPermission(); }
+
+function updateWeather(){
+  fetch("https://api.open-meteo.com/v1/forecast?latitude=39.9&longitude=116.4&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia/Shanghai")
+  .then(function(r){return r.json();})
+  .then(function(d){
+    if(d.current){
+      var temp=d.current.temperature_2m, hum=d.current.relative_humidity_2m;
+      var emoji="☀️", tip="记得多喝水哦～";
+      if(d.current.weather_code<=3)tip="阳光正好，多补充水分哦～";
+      else if(d.current.weather_code<=48){ emoji="⛅"; tip="舒适天气，保持饮水习惯"; }
+      else { emoji="🌧️"; tip="下雨天也要记得喝水哦"; }
+      if(S.goalSet!==true){
+        if(temp>=35){ emoji="🔥"; tip="高温预警！目标已自动提升"; S.dailyGoal=2500; }
+        else if(hum<30){ tip="空气干燥，记得多宠幸我一点"; S.dailyGoal=2300; }
+        else S.dailyGoal=2000;
+      }
+      $("wEmoji").textContent=emoji; $("wTemp").textContent=temp+"°"; speak(tip); $("pGoal").textContent=S.dailyGoal;
+    }
+  }).catch(function(){});
+}
+
+function creatureTap(e){ if(e&&e.cancelable){ e.preventDefault(); } if(Date.now()-(S.lastHF||0)<800)return; S.lastHF=Date.now(); playTap();var cr=$("creature"); if(cr){ cr.classList.add("bouncing"); setTimeout(function(){cr.classList.remove("bouncing");},600); } var faceEl=$("creatureFace"); if(faceEl){ var defaultFace='<ellipse cx="32" cy="26" rx="5" ry="6" fill="#37474F"/><circle cx="34" cy="23.5" r="2.2" fill="#FFFFFF"/><circle cx="32.5" cy="28" r="1" fill="#FFFFFF" opacity="0.5"/><ellipse cx="48" cy="26" rx="5" ry="6" fill="#37474F"/><circle cx="50" cy="23.5" r="2.2" fill="#FFFFFF"/><circle cx="48.5" cy="28" r="1" fill="#FFFFFF" opacity="0.5"/><ellipse cx="24" cy="33" rx="7" ry="4" fill="#FFAB91" opacity="0.5"/><ellipse cx="56" cy="33" rx="7" ry="4" fill="#FFAB91" opacity="0.5"/><path d="M37 33 Q40 37 43 33" stroke="#37474F" stroke-width="1.5" fill="none" stroke-linecap="round"/>'; var faces=['<ellipse cx="32" cy="26" rx="5" ry="1.5" fill="#37474F"/><ellipse cx="48" cy="26" rx="5" ry="1.5" fill="#37474F"/><ellipse cx="24" cy="33" rx="7" ry="4" fill="#FFAB91" opacity="0.5"/><ellipse cx="56" cy="33" rx="7" ry="4" fill="#FFAB91" opacity="0.5"/><path d="M37 33 Q40 37 43 33" stroke="#37474F" stroke-width="1.5" fill="none" stroke-linecap="round"/>','<ellipse cx="32" cy="26" rx="6" ry="7" fill="#37474F"/><circle cx="35" cy="23" r="3" fill="#FFFFFF"/><circle cx="32" cy="28" r="1.5" fill="#FFFFFF" opacity="0.5"/><ellipse cx="48" cy="26" rx="6" ry="7" fill="#37474F"/><circle cx="51" cy="23" r="3" fill="#FFFFFF"/><circle cx="48" cy="28" r="1.5" fill="#FFFFFF" opacity="0.5"/><ellipse cx="24" cy="33" rx="8" ry="5" fill="#FFAB91" opacity="0.6"/><ellipse cx="56" cy="33" rx="8" ry="5" fill="#FFAB91" opacity="0.6"/><path d="M36 33 Q40 38 44 33" stroke="#37474F" stroke-width="1.5" fill="none" stroke-linecap="round"/>','<path d="M27 26 Q32 21 37 26" stroke="#37474F" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M43 26 Q48 21 53 26" stroke="#37474F" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="24" cy="33" rx="8" ry="5" fill="#FFAB91" opacity="0.6"/><ellipse cx="56" cy="33" rx="8" ry="5" fill="#FFAB91" opacity="0.6"/><path d="M36 33 Q40 38 44 33" stroke="#37474F" stroke-width="1.5" fill="none" stroke-linecap="round"/>']; var rf=faces[Math.floor(Math.random()*faces.length)]; faceEl.innerHTML=rf; setTimeout(function(){faceEl.innerHTML=defaultFace;},800); }  var msgs=["✋击掌！","耶！好朋友！","咕噜咕噜~","再点我就跳舞！","💙喜欢你！","今天也要加油哦～","吨吨吨~","嘻嘻，好痒！","⚡有被电到！","啵唧～","抱抱！","你回来啦！","今天好棒！","别挠我啦~","噗噜噗噜~","✨发光中…","今天喝够了吗？","好想一直在你身边","⌒(o＾▽＾o)ノ","给你一朵小水花💧","我是你的小跟班！","永远做你的喝水搭子","记得多喝水哦～","嗡嗡~开心到飞起！","(´▽`ʃ♡ƪ)","你是世界上最好的主人","今天阳光真好☀️","吃饱饱喝足足～"]; var msg=msgs[Math.floor(Math.random()*msgs.length)]; speak(msg); var rc=$("rippleCircle"); if(!rc)return; var anim=["heart","star","splash","bounce"][Math.floor(Math.random()*4)]; if(anim==="heart"){ for(var i=0;i<5;i++){ var h=document.createElement("div"); h.textContent="❤️"; h.style.cssText="position:absolute;left:"+(20+Math.random()*60)+"%;top:"+(30+Math.random()*20)+"%;font-size:"+(14+Math.random()*10)+"px;animation:floatUp 1.5s forwards;animation-delay:"+(i*0.1)+"s;z-index:10;pointer-events:none;"; rc.appendChild(h); setTimeout(function(){h.remove();},1800); } } else if(anim==="star"){ for(var i=0;i<8;i++){ var s=document.createElement("div"); s.textContent="✨"; s.style.cssText="position:absolute;left:"+(20+Math.random()*60)+"%;top:"+(30+Math.random()*20)+"%;font-size:"+(12+Math.random()*8)+"px;animation:burst 0.8s forwards;--x:"+Math.cos(i*0.785)*50+"px;--y:"+Math.sin(i*0.785)*50+"px;z-index:10;pointer-events:none;"; rc.appendChild(s); setTimeout(function(){s.remove();},900); } } else if(anim==="splash"){ for(var i=0;i<10;i++){ var d=document.createElement("div"); d.textContent="💧"; d.style.cssText="position:absolute;left:"+(30+Math.random()*40)+"%;top:30%;font-size:10px;animation:burst 0.6s forwards;--x:"+Math.cos(i*0.628)*60+"px;--y:"+Math.sin(i*0.628)*60+"px;z-index:10;pointer-events:none;"; rc.appendChild(d); setTimeout(function(){d.remove();},700); } } else { var cr=$("creature"); cr.style.transition="transform 0.3s cubic-bezier(0.68,-0.55,0.27,1.55)"; cr.style.transform="translate(-50%,-70px) scale(1.5)"; setTimeout(function(){ cr.style.transform="translate(-50%,-45px) scale(0.85)"; setTimeout(function(){ cr.style.transform="translate(-50%,-50%) scale(1)"; cr.style.transition="all 0.6s"; },200); },300); } for(var i=0;i<8;i++){ var b=document.createElement("div"); b.className="click-bubble"; var s=6+Math.random()*6; b.style.cssText="width:"+s+"px;height:"+s+"px;left:"+(30+Math.random()*40)+"%;top:"+(30+Math.random()*20)+"%;--bx:"+(Math.cos(i*0.785)*30)+"px;--by:"+(Math.sin(i*0.785)*30)+"px;"; rc.appendChild(b); setTimeout(function(){b.remove();},900); } }
+
+function updateEffAmt(){ var amt=S._baseAmtRec||S.selAmt||2000; var rates={water:1,coffee:0.9,milk:1.5,sports:1,juice:1,custom:1}; var rate=rates[S.selDrink]||1; var eff=Math.round(amt*rate); var effEl=$("recEffAmt"); if(effEl)effEl.textContent=eff+"ml"; var amtEl=$("recAmtLabel"); if(amtEl)amtEl.textContent=eff; var rt=$("effRateText"); var names={water:"白水",coffee:"咖啡/茶",milk:"牛奶",sports:"运动饮料",juice:"果汁",custom:S.customDrinkName||"自定义"}; if(rt)rt.textContent=(names[S.selDrink]||S.selDrink)+" × "+rate.toFixed(1)+"x = "+eff+"ml"; }
+
+// ===== 拍照打卡 & 相册功能 =====
+
+var photoDB=null, photoDBReady=false;
+
+function initPhotoDB(callback){
+  if(photoDBReady){if(callback)callback();return;}
+  var req=indexedDB.open("WaterBuddyDB",1);
+  req.onupgradeneeded=function(e){
+    var db=e.target.result;
+    if(!db.objectStoreNames.contains("photos")){
+      db.createObjectStore("photos",{keyPath:"logId"});
+    }
+  };
+  req.onsuccess=function(e){ photoDB=e.target.result; photoDBReady=true; if(callback)callback(); };
+  req.onerror=function(){ photoDBReady=false; if(callback)callback(); };
+}
+
+function savePhotoToDB(logId, photoB64, callback){
+  if(!photoDBReady){ initPhotoDB(function(){ savePhotoToDB(logId, photoB64, callback); }); return; }
+  try{
+    var tx=photoDB.transaction(["photos"],"readwrite");
+    var st=tx.objectStore("photos");
+    st.put({logId:logId, photo:photoB64, ts:Date.now()});
+    tx.oncomplete=function(){ if(callback)callback(true); };
+    tx.onerror=function(){ if(callback)callback(false); };
+  }catch(e){ if(callback)callback(false); }
+}
+
+function getPhotoFromDB(logId, callback){
+  if(!photoDBReady){ initPhotoDB(function(){ getPhotoFromDB(logId, callback); }); return; }
+  try{
+    var tx=photoDB.transaction(["photos"],"readonly");
+    var st=tx.objectStore("photos");
+    var req=st.get(logId);
+    req.onsuccess=function(e){ if(callback)(callback(e.target.result?e.target.result.photo:null)); };
+    req.onerror=function(){ if(callback)(callback(null)); };
+  }catch(e){ if(callback)(callback(null)); }
+}
+
+function deletePhotoFromDB(logId, callback){
+  if(!photoDBReady)return;
+  try{
+    var tx=photoDB.transaction(["photos"],"readwrite");
+    var st=tx.objectStore("photos");
+    st.delete(logId);
+  }catch(e){}
+}
+
+function compressImage(file, callback){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var canvas=document.createElement('canvas');
+      var maxW=200, scale=Math.min(maxW/img.width,1);
+      canvas.width=img.width*scale;
+      canvas.height=img.height*scale;
+      var ctx=canvas.getContext('2d');
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      callback(canvas.toDataURL('image/jpeg',0.7));
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function openCamera(){
+  var inp=$("cameraInput");
+  if(!inp)return;
+  inp.onchange=function(){
+    var file=inp.files[0]; if(!file)return;
+    compressImage(file, function(b64){
+      window._pendingPhoto=b64;
+      showPhotoRecModal(b64);
+    });
+  };
+  inp.click();
+}
+
+function showPhotoRecModal(photoB64){
+  var dts=[{id:"water",emoji:"💧",name:"白水",rate:1},{id:"coffee",emoji:"☕",name:"咖啡/茶",rate:0.9},{id:"milk",emoji:"🥛",name:"牛奶",rate:1.5},{id:"sports",emoji:"🏃",name:"运动饮料",rate:1},{id:"juice",emoji:"🧃",name:"果汁",rate:1}];
+  var dh=dts.map(function(d){
+    var sel=S.selDrink===d.id, b=sel?"2px solid var(--p)":"2px solid #E0E0E0";
+    return "<button class=\"shop-item drink-btn\" data-drink=\""+d.id+"\" style=\"border:"+b+"\" onclick=\"selectDrink('"+d.id+"')\"><span style=\"font-size:24px;\">"+d.emoji+"</span><br>"+d.name+"<br><small style=\"color:"+(d.rate>=1?"#81C784":"#FF8A65")+";font-weight:600;\">"+d.rate.toFixed(1)+"x 补水</small></button>";
+  }).join("");
+  var isCustom=S.selDrink==="custom";
+  var cName=S.selDrink==="custom"?S.customDrinkName||"":"";
+  var customCell="<div class=\"shop-item drink-btn\" data-drink=\"custom\" style=\"border:"+(isCustom?"2px solid var(--p)":"2px solid #E0E0E0")+";display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:84px;\" onclick=\"selectDrink('custom');var inp=$('cDrinkName');if(inp)inp.focus();\"><span style=\"font-size:24px;\">🎨</span><input class=\"login-input\" id=\"cDrinkName\" placeholder=\"自定义名称\" style=\"width:85%;margin:0;font-size:10px;padding:3px 5px;text-align:center;border-radius:8px;\" value=\""+cName+"\"><small style=\"color:"+(isCustom?"#81C784":"#78909C")+";font-weight:600;\">1.0x 补水</small></div>";
+  var sizeTags="<div class=\"size-tags\" id=\"sizeTags\"><span class=\"size-tag\" onclick=\"setPhotoAmt(250)\">🥤小杯250</span><span class=\"size-tag\" onclick=\"setPhotoAmt(350)\">中杯350</span><span class=\"size-tag\" onclick=\"setPhotoAmt(500)\">☕大杯500</span><span class=\"size-tag\" onclick=\"setPhotoAmt(700)\">🏆超大700</span></div>";
+  var modalBody="<div class=\"photo-preview-wrap\"><img class=\"photo-preview\" src=\""+photoB64+"\" onclick=\"retakePhoto()\"><span style=\"font-size:11px;color:#78909C;\">点击重拍</span></div>"+sizeTags+"<div style=\"max-height:280px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:8px;\"><div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:6px;\">"+dh+customCell+"</div></div><div id=\"effPreview\" style=\"margin:10px 0;padding:10px;background:#E3F2FD;border-radius:12px;text-align:center;\"><span style=\"font-size:13px;color:#78909C;\">预估有效补水：</span><b style=\"font-size:20px;color:#039BE5;\" id=\"recEffAmt\">200</b><br><small style=\"color:#78909C;\" id=\"effRateText\">白水 × 1.0x = 200ml</small></div><input type=\"number\" class=\"login-input\" id=\"cAmt\" value=\"200\" min=\"10\" max=\"5000\" oninput=\"S._baseAmtRec=parseInt(this.value)||200;updateEffAmt();\"><button class=\"btn-record\" style=\"width:100%\" onclick=\"submitPhotoRec()\">确认 +<span id=\"recAmtLabel\">200</span>ml</button>";
+  openModal("📷 拍照打卡", modalBody);
+  S._baseAmtRec=200; S.selDrink="water";
+  setTimeout(function(){ if(typeof updateEffAmt==="function") updateEffAmt(); }, 50);
+}
+
+function setPhotoAmt(amt){
+  S._baseAmtRec=amt;
+  var amtEl=$("cAmt"); if(amtEl)amtEl.value=amt;
+  updateEffAmt();
+  var tags=document.querySelectorAll(".size-tag");
+  tags.forEach(function(t){ t.style.background=t.textContent.indexOf(String(amt))>-1?"var(--p)":"#E3F2FD"; t.style.color=t.textContent.indexOf(String(amt))>-1?"#fff":"#039BE5"; });
+}
+
+function retakePhoto(){ openCamera(); }
+
+function submitPhotoRec(){
+  var amt=parseInt($("cAmt").value)||200;
+  var cd=$("cDrinkName"); var cdv=cd?cd.value.trim():"";
+  if(cdv){ S.customDrinkName=cdv; S.selDrink="custom"; }
+  else if(S.selDrink==="custom"){ S.selDrink="water"; }
+  try {
+    recordWater(amt,S.selDrink);
+    var log=S.todayLogs[S.todayLogs.length-1];
+    if(log&&window._pendingPhoto){
+      log.photo=window._pendingPhoto;
+      savePhotoToDB(log.id, window._pendingPhoto);
+      log._photoB64=window._pendingPhoto;
+    }
+    window._pendingPhoto=null;
+  } catch(e){}
+  closeM();
+}
+
+function openPhotoAlbum(){
+  if(!S.photoAlbums)S.photoAlbums=[{name:"全部",emoji:"📸",logs:[]}];
+  initPhotoDB(function(){
+    buildAlbumContent();
+  });
+}
+
+function buildAlbumContent(){
+  var cats=S.photoAlbums||[{name:"全部",emoji:"📸",logs:[]}];
+  var catsHtml=cats.map(function(c,i){
+    return "<span class=\"album-cat"+(i===window._albumCatIdx?" active":"")+"\" onclick=\"switchAlbumCat("+i+")\">"+c.emoji+" "+c.name+"</span>";
+  }).join("")+"<span class=\"album-cat add-cat\" onclick=\"createAlbumCat()\">＋新建</span>";
+  var logsWithPhotos=getAllPhotoLogs();
+  var currentCat=cats[window._albumCatIdx||0]||cats[0];
+  var showLogs=currentCat.name==="全部"?logsWithPhotos:currentCat.logs.map(function(lid){ return logsWithPhotos.find(function(l){ return String(l.id)===String(lid); }); }).filter(Boolean);
+  var months= {};
+  showLogs.forEach(function(l){
+    var d=new Date(l.ts);
+    var key=d.getFullYear()+"-"+(d.getMonth()+1);
+    if(!months[key])months[key]=[];
+    months[key].push(l);
+  });
+  var monthOrder=Object.keys(months).sort().reverse();
+  var gridHtml="";
+  monthOrder.forEach(function(mk){
+    gridHtml+="<div class=\"album-month-label\">"+mk+"</div>";
+    months[mk].forEach(function(l){
+      var dn=l.drinkName||{water:"💧白水",coffee:"☕咖啡/茶",milk:"🥛牛奶",sports:"🏃运动饮料",juice:"🧃果汁",custom:"🎨自定义"}[l.drink]||l.drink;
+      gridHtml+="<div class=\"album-card\" onclick=\"viewAlbumPhotoById('"+l.id+"')\"><img src=\""+(l.photo||"")+"\" onerror=\"this.parentElement.innerHTML='<span style=\\'font-size:28px;\'>📷</span>';\"<div class=\"card-info\">"+dn+"<br>"+l.amt+"ml</div><button class=\"fav-btn\" onclick=\"event.stopPropagation();addToAlbumCat('"+l.id+"')\">☆</button></div>";
+    });
+  });
+  if(!gridHtml)gridHtml="<p style=\"text-align:center;padding:20px;color:#999;\">暂无照片记录，快去拍照打卡吧～</p>";
+  var body="<div class=\"album-cats\" id=\"albumCats\">"+catsHtml+"</div><div class=\"album-grid\" id=\"albumGrid\">"+gridHtml+"</div>";
+  openModal("📸 饮品相册", body);
+}
+
+window._albumCatIdx=0;
+
+function switchAlbumCat(idx){
+  window._albumCatIdx=idx;
+  buildAlbumContent();
+}
+
+function getAllPhotoLogs(){
+  var allLogs=S.todayLogs?S.todayLogs.filter(function(l){return l.photo; }):[];
+  // TODO: also load from history in localStorage if needed
+  return allLogs;
+}
+
+function createAlbumCat(){
+  var name=prompt("请输入相册名称：");
+  if(!name)return;
+  var emo=prompt("请输入相册emoji（可选）：")||"📸";
+  if(!S.photoAlbums)S.photoAlbums=[{name:"全部",emoji:"📸",logs:[]}];
+  S.photoAlbums.push({name:name,emoji:emoji,logs:[]});
+  if(U)save();
+  openPhotoAlbum();
+}
+
+function addToAlbumCat(logId){
+  if(!S.photoAlbums)return;
+  var cats=S.photoAlbums.filter(function(c){return c.name!=="全部";});
+  if(cats.length===0){ toast("请先创建相册分类"); return; }
+  var names=cats.map(function(c,i){return i+" "+c.emoji+" "+c.name; }).join("\n");
+  var choice=prompt("选择要添加到的相册（输入序号）：\n"+names);
+  var idx=parseInt(choice);
+  if(isNaN(idx)||idx<0||idx>=cats.length)return;
+  var cat=cats[idx];
+  if(!cat.logs)cat.logs=[];
+  if(cat.logs.indexOf(logId)===-1)cat.logs.push(logId);
+  if(U)save();
+  toast("已添加到 "+cat.emoji+cat.name);
+}
+
+function viewAlbumPhotoById(logId){
+  var log=S.todayLogs.find(function(l){return String(l.id)===String(logId);});
+  if(!log)return;
+  if(log._photoB64){
+    viewAlbumPhotoFullscreen(log._photoB64, log);
+  } else {
+    getPhotoFromDB(logId, function(b64){
+      if(b64){ log._photoB64=b64; viewAlbumPhotoFullscreen(b64, log); }
+      else toast("照片加载失败");
+    });
+  }
+}
+
+function viewAlbumPhotoFullscreen(photoB64, log){
+  var dn=log.drinkName||{water:"💧白水",coffee:"☕咖啡/茶",milk:"🥛牛奶",sports:"🏃运动饮料",juice:"🧃果汁",custom:"🎨自定义"}[log.drink]||log.drink;
+  var d=new Date(log.ts);
+  var dateStr=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()+" "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  var pv="<div class=\"photo-viewer\" onclick=\"this.remove()\"><span class=\"pv-close\">✕</span><img src=\""+photoB64+"\"><div class=\"pv-info\">"+dn+" · "+log.amt+"ml<br>"+dateStr+"</div></div>";
+  document.body.insertAdjacentHTML("beforeend",pv);
+}
+
+// 修改 recordWater 以保存 _photoB64 到日志
+var _origRecordWater=recordWater;
+// 在 submitPhotoRec 中已经处理了照片保存
+
+// ===== 初始化相册数据 =====
+if(!S.photoAlbums)S.photoAlbums=[{name:"全部",emoji:"📸",logs:[]}];
+
+// ====== Init ======
+window.addEventListener('DOMContentLoaded', function() {
+  try{load();}catch(e){wbDebug('load error: '+e.message);console.error(e);}
+  soundOn=localStorage.getItem(K+'sound')!=='false';
+  soundVol=parseFloat(localStorage.getItem(K+'vol'))||0.5;
+  updateSoundIcon();
+
+  var togReg=document.getElementById('toggleToReg');
+  var togLogin=document.getElementById('toggleToLogin');
+  if(togReg)togReg.onclick=toggleMode;
+  if(togLogin)togLogin.onclick=toggleMode;
+
+  if(U){
+    wbDebug('User found: '+U.nickname);
+    S=U.wd||defS();U.wd=S;
+    $('loginOverlay').classList.add('hidden');
+    $('app').classList.remove('hidden');
+    if(U.avatar&&U.avatar.indexOf('data:')===0){$('uAv').innerHTML='<img src="'+U.avatar+'" style="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;">';}
+    else{$('uAv').textContent=U.avatar||'\uD83E\uDEE7';}
+    $('uName').textContent=U.nickname;
+    checkDay();renderAll();checkAchievements();setupReminders();reqNotif();updateWeather();
+  }else{
+    $('app').classList.add('hidden');
+    $('loginOverlay').classList.remove('hidden');
+    setTimeout(function(){var d=document.getElementById('wbDebug');if(d&&d.textContent.indexOf('\u672A\u767B\u5F55')>-1)d.style.display='none';},5000);
+  }
+  wbDebug('Init complete');
+});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&U){var last=S.todayLogs[S.todayLogs.length-1];if(last&&(Date.now()-last.ts)>3*3600000&&S.todayTotal<S.dailyGoal){var missed=Math.min(Math.ceil((Date.now()-last.ts)/3600000)*200,S.dailyGoal-S.todayTotal);if(confirm('你超过'+Math.floor((Date.now()-last.ts)/3600000)+'小时没理我了，补上'+missed+'ml吗？'))recordWater(missed,'water');}}});
+setInterval(function(){if(U)checkDay();},60000);
+setInterval(function(){var cr=document.getElementById('creature');if(!cr||!cr.classList.contains('happy'))return;var rc=document.getElementById('rippleCircle');if(!rc)return;var b=document.createElement('div');b.className='trail-particle';var size=3+Math.random()*5,angle=Math.random()*Math.PI*2,dist=15+Math.random()*25;b.style.cssText='width:'+size+'px;height:'+size+'px;background:rgba(179,229,252,'+(0.3+Math.random()*0.4)+');left:50%;top:50%;--tx:'+Math.cos(angle)*dist+'px;--ty:'+Math.sin(angle)*dist+'px;';rc.appendChild(b);setTimeout(function(){b.remove();},1500);},400);
+document.addEventListener('touchstart',unlockAudio,{once:true});
+document.addEventListener('click',unlockAudio,{once:true});
+</script>
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    console.log('[PWA] SW registered:', reg.scope);
+  }).catch(function(err){
+    console.log('[PWA] SW registration failed:', err);
+  });
+}
+</script>
+</body>
+</html>
